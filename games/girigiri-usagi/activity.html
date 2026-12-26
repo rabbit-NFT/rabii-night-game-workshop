@@ -213,7 +213,7 @@ window.__game={get state(){return state;},get total(){return total;},get round()
 // 通常ブラウザでは何もせずそのまま遊べる。Discord内でのみ参加者名を表示する。
 // 秘密情報は入れない。参加者取得はスコープ不要のため認証なしで試し、
 // 取れなければ表示しない（認証が要る場合はサーバーなし範囲を別途判断）。
-const DISCORD_CLIENT_ID = '1578080178331193394'; // 既存アプリ「にゃむ」。新規アプリにする場合はここを差し替え
+const DISCORD_CLIENT_ID = '1586448517436809339'; // アプリ「らびっと🐰ゲーム工房」
 const inDiscord = new URLSearchParams(location.search).has('frame_id');
 if (inDiscord) {
   (async () => {
