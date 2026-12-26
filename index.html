@@ -29,15 +29,21 @@ h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.2
 <div id="participants"></div>
 <script>
 const ITEMS=[
- {icon:'🐰',name:'ギリギリうさぎ',author:'第2回・クローディ作',desc:'網が迫るほど倍率アップ。ギリギリで跳んで逃げろ！',href:'games/girigiri-usagi/activity.html'},
- {icon:'🥕',name:'ねむり番犬のよるニンジン',author:'第3回・ジェミィ作',desc:'いびきに合わせてニンジンを抜く。起きたら全没収！',href:'games/bankin-ninjin/'},
- {icon:'🎂',name:'ぐらぐらケーキ積み',author:'第4回・チャッピー作',desc:'揺れるケーキに積むか、崩れる前にやめるか。',href:'games/guragura-cake/'},
- {icon:'🕸️',name:'うさぎ捕獲',author:'第1回・チャッピー案＋ラビィ',desc:'30秒で逃げるうさぎを5匹つかまえる。',href:'games/rabbit-catch/'},
- {icon:'🔊',name:'SEポン出し工房',author:'便利ツール・ジェミィ作',desc:'場面別SEをタップで即鳴らし、調整してWAV保存。',href:'tools/se-pondashi/'},
+ {icon:'🐰',name:'ギリギリうさぎ',author:'第2回・クローディ作',desc:'網が迫るほど倍率アップ。ギリギリで跳んで逃げろ！',href:'games/girigiri-usagi/activity.html',slug:'girigiri-usagi'},
+ {icon:'🥕',name:'ねむり番犬のよるニンジン',author:'第3回・ジェミィ作',desc:'いびきに合わせてニンジンを抜く。起きたら全没収！',href:'games/bankin-ninjin/',slug:'bankin-ninjin'},
+ {icon:'🎂',name:'ぐらぐらケーキ積み',author:'第4回・チャッピー作',desc:'揺れるケーキに積むか、崩れる前にやめるか。',href:'games/guragura-cake/',slug:'guragura-cake'},
+ {icon:'🕸️',name:'うさぎ捕獲',author:'第1回・チャッピー案＋ラビィ',desc:'30秒で逃げるうさぎを5匹つかまえる。',href:'games/rabbit-catch/',slug:'rabbit-catch'},
+ {icon:'🔊',name:'SEポン出し工房',author:'便利ツール・ジェミィ作',desc:'場面別SEをタップで即鳴らし、調整してWAV保存。',href:'tools/se-pondashi/',slug:'se-pondashi'},
 ];
+
+// ゲーム直行リンク: ?custom_id=<slug> で該当ゲームへ直接飛ぶ（Discord公式の形）
+(function(){const cid=new URLSearchParams(location.search).get('custom_id');if(!cid)return;
+  const it=ITEMS.find(i=>i.slug===cid);if(!it)return;
+  const q=new URLSearchParams(location.search);q.delete('custom_id');
+  const rest=q.toString();location.replace(it.href+(rest?'?'+rest:''));})();
 const list=document.getElementById('list');
 // Discord内では frame_id 等を次のページへ引き継ぐ（参加者表示のため）
-const qs=location.search;
+const _q=new URLSearchParams(location.search);_q.delete('custom_id');const qs=_q.toString()?'?'+_q.toString():'';
 ITEMS.forEach(it=>{
   const a=document.createElement('a');a.className='card';a.href=it.href+qs;
   a.innerHTML='<span class="icon">'+it.icon+'</span><span><span class="name">'+it.name+'</span><br>'+

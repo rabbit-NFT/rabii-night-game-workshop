@@ -51,3 +51,11 @@ URL Mappings の `/` を次へ変更する（`/cdn` はそのまま）:
 - 変更後: Prefix `/` → Target `rabbit-nft.github.io/rabii-night-game-workshop`
 - Prefix `/cdn` → Target `cdn.jsdelivr.net`（変更なし）
 手順: Developer Portal → アプリ「らびっと🐰ゲーム工房」(1586448517436809339) → Activities → URL Mappings → `/` のTargetを上記へ書き換えて保存 → ボイスチャンネルでアクティビティを開き、棚が出るか・各ゲームへ行って戻れるか・参加者名が出るか確認
+
+### ゲーム直行リンク（custom_id）
+公式の形 `https://discord.com/activities/1586448517436809339?custom_id=<slug>` で開くと、棚がcustom_idを読んで該当ゲームへ直接飛ぶ。各ゲーム画面の「🔗 このゲームのリンクをコピー」で、Discord内では直行リンク、通常ブラウザでは公開リンクをコピーできる。
+- ギリギリうさぎ: `?custom_id=girigiri-usagi`
+- ねむり番犬のよるニンジン: `?custom_id=bankin-ninjin`
+- ぐらぐらケーキ積み: `?custom_id=guragura-cake`
+- うさぎ捕獲: `?custom_id=rabbit-catch`
+- SEポン出し工房: `?custom_id=se-pondashi`

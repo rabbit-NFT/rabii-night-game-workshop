@@ -219,7 +219,7 @@ requestAnimationFrame(loop);
 // 入力: Discord内WebViewでも確実に効くよう touchstart/pointerdown/click 全部で受ける（2026-12-27実機指摘「スタートできない」）
 // 同じタップで複数イベントが来るため、直近350ms以内の重複は捨てる（開始直後の誤ジャンプ防止）
 let lastTapAt=0;
-function handleTap(e){if(e&&e.target&&e.target.tagName==='A')return;
+function handleTap(e){if(e&&e.target&&(e.target.tagName==='A'||e.target.id==='copyGameLink'||e.target.id==='backShelf'))return;
   if(e&&e.cancelable)e.preventDefault();
   const now=performance.now();if(now-lastTapAt<350)return;lastTapAt=now;
   try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(err){}
@@ -242,5 +242,19 @@ if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try
 window.__game={get state(){return state;},get total(){return total;},get round(){return round;},
   get results(){return results;},get mult(){return mult();},get netY(){return netY;},startGame,jump};
 </script><a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)">← 棚へ戻る</a>
-<script>document.getElementById('backShelf').href='../../'+location.search;</script>
+<script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
+<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer">🔗 このゲームのリンクをコピー</button>
+<script>(()=>{const slug='girigiri-usagi',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/games/girigiri-usagi/';
+const inDiscord=new URLSearchParams(location.search).has('frame_id');
+const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
+const btn=document.getElementById('copyGameLink');let last=0;
+const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now;
+  if(e&&e.cancelable)e.preventDefault();e&&e.stopPropagation&&e.stopPropagation();
+  let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
+    try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
+  btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';
+  setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
+['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
+window.__gameLink=url;})();</script>
 </body></html>
