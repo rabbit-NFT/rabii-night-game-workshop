@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ねむり番犬のよるニンジン｜ラビィの夜のゲーム工房 第3回</title>
+<style>body{margin:0;background:#141c3a;display:flex;flex-direction:column;align-items:center;font-family:sans-serif}
+canvas{width:min(100vw,960px);height:auto;touch-action:manipulation}
+#bar{color:#ffe9bd;font-weight:700;padding:8px;text-align:center}</style></head>
+<body><canvas id="cv" width="960" height="600"></canvas>
+<div id="bar">タップでニンジンをぬく！　起きる前に「もちかえる」で確定。欲張ると全没収！</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
+// 核（最小版から不変）: 抜くほど点増 10→20→30… / 鼻ピクッ合図＋いびきゲージ / 起きたら全没収 / もちかえる確定
+let state='title',round=1,total=0,unbanked=0,pulls=0,t=0,last=performance.now();
+let wakeIn=8,wakeTotal=8,awakeT=0,lastPull=-9,msg='',msgT=0,fly=null,results=[];
+let phase='play',phaseT=0,shake=0,scatter=[],rabbitFly=0,demoT=0,banner='',bannerSub='';
+const WAKE_DEMO=[7.5,5.2,9]; // demo: 150確定 → 欲張り全没収0 → 100確定 = 合計250
+let AC=null;
+function beep(f,d,type='sine',g=0.08){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+  o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function resetRound(){unbanked=0;pulls=0;awakeT=0;phase='play';phaseT=0;rabbitFly=0;scatter=[];
+  wakeTotal=wakeIn=DEMO?WAKE_DEMO[round-1]:(6+Math.random()*8);}
+function startGame(){state='play';round=1;total=0;results=[];demoT=0;resetRound();say('番犬が寝てる間にぬけ！');}
+function say(s){msg=s;msgT=2.2;}
+function pull(){ if(state!=='play'||phase!=='play')return;
+  if(awakeT>0){caught();return;}
+  pulls++;const pts=10*pulls;unbanked+=pts;lastPull=t;
+  fly={x:190+pulls*34,y:462,t:0,pts};say('+'+pts+'点！');beep(520+pulls*60,0.12,'triangle',0.07);}
+function bank(){ if(state!=='play'||phase!=='play'||awakeT>0)return;
+  total+=unbanked;results.push(unbanked);
+  banner=unbanked+'点 もちかえり！';bannerSub=pulls+'本ぬいて、無事確定ですわ！';
+  unbanked=0;phase='banked';phaseT=0;beep(880,0.25,'triangle',0.09);setTimeout(()=>beep(1174,0.3,'triangle',0.09),140);}
+function caught(){ if(phase!=='play')return;
+  // 起きた瞬間: まず無音の静止（phase='silence' 0.65秒）→ 吹き飛び・全没収
+  phase='silence';phaseT=0;awakeT=2.4;}
+function blowAway(){ const lost=unbanked;results.push(0);unbanked=0;
+  banner='全没収！！';bannerSub=lost+'点、ぜんぶ吹き飛びましたわー！';
+  phase='caught';phaseT=0;shake=14;rabbitFly=1;
+  scatter=Array.from({length:Math.min(12,3+pulls)},(_,i)=>({x:150+Math.random()*260,y:440+Math.random()*40,
+    vx:-(120+Math.random()*320),vy:-(160+Math.random()*260),rot:Math.random()*6,vr:(Math.random()-0.5)*9}));
+  beep(160,0.5,'sawtooth',0.12);setTimeout(()=>beep(110,0.6,'sawtooth',0.12),180);}
+function nextRound(){ if(round>=3){state='end';phase='play';}
+  else{round++;resetRound();say(round+'回目！ 番犬、また寝てますわ');}}
+function reflection(){ const lost=results.includes(0);
+  if(total>=250&&lost)return'欲張りで全没収しても、持ち帰りで取り返した夜でしたわ！';
+  if(total>=300)return'番犬の寝息、読み切ってますわね！';
+  if(lost)return'あと1本の欲張りが、全部を吹き飛ばすのですわ…';
+  return'安全運転でしたわね。次はもう1本いけますわよ？';}
+function update(dt){ t+=dt; if(msgT>0)msgT-=dt; if(shake>0)shake=Math.max(0,shake-dt*26);
+  if(fly){fly.t+=dt;fly.y-=dt*270;if(fly.t>0.7)fly=null;}
+  for(const s of scatter){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=620*dt;s.rot+=s.vr*dt;}
+  if(state!=='play')return;
+  phaseT+=dt;
+  if(phase==='silence'){ if(phaseT>=0.65)blowAway(); return; }
+  if(phase==='caught'||phase==='banked'){ if(phaseT>=1.9)nextRound(); return; }
+  if(awakeT>0){awakeT-=dt;if(awakeT<=0){wakeTotal=wakeIn=DEMO?9:(6+Math.random()*8);say('また寝た…今のうちですわ');}}
+  else{wakeIn-=dt;
+    if(wakeIn<=0){awakeT=1.4;
+      if(t-lastPull<0.75){caught();return;}
+      say('番犬が起きた！ ぬくな！');beep(200,0.3,'sawtooth',0.08);}}
+  if(DEMO){demoT+=dt;
+    const plan=[{pulls:5,bank:true},{pulls:99,bank:false},{pulls:4,bank:true}][round-1];
+    if(demoT>0.8){demoT=0;
+      if(plan.bank&&pulls>=plan.pulls&&awakeT<=0)bank();
+      else if(awakeT<=0||!plan.bank)pull();}}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function carrot(x,y,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(s,s);
+  ctx.strokeStyle='#3fae4a';ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(0,0);ctx.lineTo(-9,-26);ctx.moveTo(0,0);ctx.lineTo(0,-30);ctx.moveTo(0,0);ctx.lineTo(9,-26);ctx.stroke();
+  ctx.fillStyle='#f47b20';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(13,0);ctx.lineTo(0,44);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#c95d10';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8,14);ctx.lineTo(6,14);ctx.moveTo(-5,26);ctx.lineTo(4,26);ctx.stroke();
+  ctx.restore();}
+function draw(){ ctx.save();
+  if(shake>0)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  const g=ctx.createLinearGradient(0,0,0,600);g.addColorStop(0,'#141c3a');g.addColorStop(1,'#2c3a63');
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,1000,640);
+  ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(862,78,40,0,7);ctx.fill();
+  ctx.fillStyle='#2c3a63';ctx.beginPath();ctx.arc(844,66,34,0,7);ctx.fill();
+  ctx.fillStyle='#fff';for(let i=0;i<44;i++){ctx.fillRect((i*173)%960,(i*97)%250,3,3);}
+  ctx.fillStyle='#274d2d';ctx.fillRect(-20,470,1000,150);
+  ctx.fillStyle='#1e3d24';for(let i=0;i<26;i++)ctx.fillRect((i*79)%960,478+(i*37)%110,26,5);
+  // 番犬（右）
+  const awake=awakeT>0||phase==='silence'||phase==='caught',breathe=awake?0:Math.sin(t*2)*4;
+  const dogY=phase==='caught'?Math.sin(Math.min(1,phaseT*3)*Math.PI)*-16:0;
+  ctx.fillStyle='#8a5a33';ctx.beginPath();ctx.ellipse(700,402+breathe*0.3+dogY,192,104,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(566,332+breathe*0.3+dogY,88,0,7);ctx.fill();
+  ctx.fillStyle='#6e4525';ctx.beginPath();ctx.ellipse(524,266+dogY,34,58,-0.4,0,7);ctx.fill();
+  ctx.fillStyle='#caa27a';ctx.beginPath();ctx.ellipse(496,370+dogY,54,37,0,0,7);ctx.fill();
+  const twitch=(!awake&&wakeIn<1.6)?Math.sin(t*42)*4.5:0;
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(454+twitch,358+dogY,15,0,7);ctx.fill();
+  ctx.strokeStyle='#222';ctx.lineWidth=6;ctx.beginPath();
+  if(awake){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(570,318+dogY,21,0,7);ctx.fill();
+    ctx.fillStyle='#c00';ctx.beginPath();ctx.arc(562,318+dogY,9,0,7);ctx.fill();
+    ctx.strokeStyle='#5b3418';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(542,288+dogY);ctx.lineTo(596,300+dogY);ctx.stroke();
+    ctx.fillStyle='#7a2d20';ctx.beginPath();ctx.ellipse(500,398+dogY,30,phase==='caught'?20:10,0,0,7);ctx.fill();
+    ctx.fillStyle='#fff';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(478+i*14,384+dogY);ctx.lineTo(492+i*14,384+dogY);ctx.lineTo(485+i*14,398+dogY);ctx.fill();}}
+  else{ctx.arc(570,318,20,0.15*Math.PI,0.85*Math.PI);ctx.stroke();}
+  ctx.textAlign='left';
+  if(!awake){ctx.fillStyle='#cfe3ff';ctx.font='bold 44px sans-serif';
+    ctx.fillText('Z z z',606,212+Math.sin(t*2)*6);}
+  if(!awake&&wakeIn<1.6&&state==='play'){ctx.fillStyle='#ffd94d';ctx.font='bold 42px sans-serif';
+    ctx.fillText('鼻ピクッ！',386,246);}
+  if(phase==='silence'){ctx.fillStyle='rgba(8,10,26,.45)';ctx.fillRect(-20,-20,1000,640);
+    ctx.fillStyle='#fff';ctx.font='bold 64px sans-serif';ctx.textAlign='center';
+    ctx.fillText('……！？',480,240);ctx.textAlign='left';}
+  if(phase==='caught'){ctx.fillStyle='#ff5a4d';ctx.font='bold 58px sans-serif';
+    ctx.fillText('ワンッ！！ 起きた！！',452,168);}
+  else if(awake&&phase==='play'){ctx.fillStyle='#ff5a4d';ctx.font='bold 50px sans-serif';
+    ctx.fillText('起きた！！',540,176);}
+  // いびきゲージ
+  ctx.fillStyle='rgba(0,0,0,.55)';rr(478,56,424,56,14);ctx.fill();
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 25px sans-serif';ctx.fillText('起きるまで',494,93);
+  ctx.fillStyle='#3a2c18';rr(642,71,242,26,12);ctx.fill();
+  const frac=awake?0:Math.max(0,wakeIn/wakeTotal);
+  ctx.fillStyle=frac<0.22?'#ff5a4d':'#ffd94d';if(frac>0.01){rr(642,71,242*frac,26,12);ctx.fill();}
+  // ニンジン畑（抜いた分だけ減る）
+  for(let i=0;i<8;i++){const x=206+i*42; if(i<pulls)continue; carrot(x,488,1,0);}
+  for(const s of scatter)carrot(s.x,s.y,0.95,s.rot);
+  // うさぎ（左）: 全没収で吹き飛ぶ
+  const flyX=phase==='caught'?-Math.min(1,phaseT*1.6)*190:0;
+  const flyY=phase==='caught'?-Math.sin(Math.min(1,phaseT*1.4)*Math.PI)*150:0;
+  const ux=118+flyX,uy=452+flyY,urot=phase==='caught'?-phaseT*2.2:0;
+  ctx.save();ctx.translate(ux,uy);ctx.rotate(urot);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,52,40,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(-30,-38,32,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-42,-90,11,34,-0.15,0,7);ctx.ellipse(-16,-90,11,34,0.15,0,7);ctx.fill();
+  ctx.fillStyle='#ffb7c9';ctx.beginPath();ctx.ellipse(-42,-86,5,22,-0.15,0,7);ctx.ellipse(-16,-86,5,22,0.15,0,7);ctx.fill();
+  ctx.fillStyle='#222';
+  if(phase==='caught'){ctx.font='bold 22px sans-serif';ctx.fillText('×',-44,-30);}
+  else{ctx.beginPath();ctx.arc(-38,-42,5,0,7);ctx.fill();}
+  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(-58,-32,5,0,7);ctx.fill();
+  ctx.restore();
+  if(fly){carrot(fly.x,fly.y,1.05,0.3);
+    ctx.fillStyle='#ffd94d';ctx.font='bold 36px sans-serif';ctx.fillText('+'+fly.pts,fly.x+24,fly.y+8);}
+  // HUD
+  ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,452,64,16);ctx.fill();
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
+  ctx.fillText('合計 '+total+'点',34,57);
+  ctx.fillText('いま '+unbanked+'点（'+pulls+'本）',216,57);
+  ctx.font='bold 24px sans-serif';ctx.fillText(round+' / 3回目',34,112);
+  if(msgT>0&&phase==='play'){ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.textAlign='center';
+    ctx.fillText(msg,480,158);ctx.textAlign='left';}
+  // ボタン
+  ctx.fillStyle=phase==='play'?'#f47b20':'#8a6a4a';rr(120,518,330,68,18);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 37px sans-serif';ctx.textAlign='center';ctx.fillText('ぬく！',285,564);
+  ctx.fillStyle=(phase==='play'&&awakeT<=0)?'#2e9e5b':'#5a7a63';rr(510,518,330,68,18);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText('もちかえる',675,564);ctx.textAlign='left';
+  // 幕間バナー（確定／全没収）
+  if(phase==='banked'||phase==='caught'){
+    const pop=1+0.18*Math.exp(-phaseT*6);
+    ctx.fillStyle=phase==='banked'?'rgba(20,60,34,.88)':'rgba(80,18,14,.88)';
+    rr(180,196,600,150,24);ctx.fill();
+    ctx.strokeStyle=phase==='banked'?'#7be495':'#ff8a7a';ctx.lineWidth=5;rr(180,196,600,150,24);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.textAlign='center';
+    ctx.font='bold '+Math.round(58*pop)+'px sans-serif';ctx.fillText(banner,480,272);
+    ctx.font='bold 29px sans-serif';ctx.fillStyle='#ffe9bd';ctx.fillText(bannerSub,480,322);
+    ctx.textAlign='left';}
+  if(state==='title'||state==='end'){ctx.fillStyle='rgba(10,14,34,.84)';ctx.fillRect(-20,-20,1000,640);
+    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';
+    ctx.font='bold 54px sans-serif';
+    ctx.fillText(state==='title'?'ねむり番犬のよるニンジン':'おわり！ 合計 '+total+'点',480,214);
+    ctx.font='bold 30px sans-serif';ctx.fillStyle='#fff';
+    if(state==='title'){
+      ctx.fillText('寝てる間にぬいて、起きる前に持ち帰れ！',480,282);
+      ctx.fillText('抜くほど点が増える。でも欲張ると全没収！',480,330);
+      ctx.fillStyle='#ffd94d';ctx.fillText('タップでスタート（3回勝負）',480,404);
+    }else{
+      ctx.fillText('記録: '+results.join('点 / ')+'点',480,288);
+      ctx.fillStyle='#ffd94d';ctx.font='bold 27px sans-serif';
+      ctx.fillText(reflection(),480,352);
+      ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
+      ctx.fillText('もう一回やる？ タップで再開',480,424);
+    }
+    ctx.textAlign='left';}
+  ctx.restore();}
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
+  if(state!=='play'){startGame();return;}
+  if(y>500&&x>510)bank();else pull();});
+if(DEMO)setTimeout(startGame,600);
+if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
+  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='actual-play.webm';a.textContent='録画をダウンロード';
+    document.getElementById('bar').appendChild(a);window.__recordDone=true;window.__recordSize=blob.size;
+    document.title='RECORD_DONE';a.click();};
+  rec.start(250);
+  const chk=setInterval(()=>{if(state==='end'){clearInterval(chk);setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},2200);}},300);
+  setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},60000);
+}catch(e){document.title='RECORD_ERROR';window.__recordError=String(e);}}
+window.__game={get state(){return state;},get total(){return total;},get round(){return round;},
+  get results(){return results;},get unbanked(){return unbanked;},get pulls(){return pulls;},
+  get phase(){return phase;},get awake(){return awakeT>0;},startGame,pull,bank};
+</script></body></html>

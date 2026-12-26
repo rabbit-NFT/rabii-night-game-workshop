@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>30秒以内に、逃げるうさぎを捕まえるゲーム</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+         background:#2e2118; font-family:"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif; color:#fff8ec; padding:10px; }
+  h1 { font-size:clamp(17px,4.5vw,26px); margin:4px 0 8px; text-align:center; letter-spacing:.02em; }
+  #wrap { position:relative; width:min(96vw, 900px); }
+  canvas { width:100%; height:auto; display:block; border-radius:18px; border:6px solid #8a5a2b;
+           box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 0 0 3px #d9a441; touch-action:none; cursor:none; background:#79c25f; }
+  #bar { display:flex; gap:8px; align-items:center; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  button { font:inherit; font-weight:700; border:3px solid #d9a441; background:#5b3a1e; color:#ffe9bd;
+           border-radius:999px; padding:10px 26px; font-size:17px; cursor:pointer; }
+  button:active { transform:scale(.96); }
+  #hint { font-size:14px; opacity:.9; text-align:center; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>30秒以内に、逃げるうさぎを捕まえるゲーム</h1>
+<div id="wrap"><canvas id="cv" width="960" height="600"></canvas></div>
+<div id="bar"><button id="startBtn">スタート</button></div>
+<div id="hint">網をうさぎに近づけて、タップ／クリックで捕まえよう。目標は30秒で5匹！</div>
+<script>
+"use strict";
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 960, H = 600, GOAL = 5, LIMIT = 30;
+const params = new URLSearchParams(location.search);
+const DEMO = params.get('demo') === '1';
+
+let state = 'ready';           // ready | play | end
+let timeLeft = LIMIT, caught = 0, misses = 0, lastTs = 0, elapsed = 0;
+let pointer = { x: W/2, y: H/2, seen:false };
+let net = { x: W/2, y: H/2, swing:0, sx:0, sy:0 };
+let rabbit = null, particles = [], popups = [], shake = 0;
+let demoT = 0, demoNextClick = 1.2, demoClicks = 0;
+
+function rand(a,b){ return a + Math.random()*(b-a); }
+function spawnRabbit(){
+  const speedUp = caught * 26;
+  rabbit = {
+    x: rand(140, W-140), y: rand(170, H-130),
+    vx: rand(-1,1), vy: rand(-1,1),
+    speed: 150 + speedUp, hop:0, hopCd:0, hopDirX:1, hopDirY:0,
+    face:1, wob: rand(0,6.28), caughtAnim:0
+  };
+  const m = Math.hypot(rabbit.vx, rabbit.vy) || 1;
+  rabbit.vx/=m; rabbit.vy/=m;
+}
+spawnRabbit();
+
+function startGame(){
+  state='play'; timeLeft=LIMIT; caught=0; misses=0; elapsed=0;
+  particles=[]; popups=[]; demoT=0; demoNextClick=1.0; demoClicks=0;
+  spawnRabbit();
+  document.getElementById('startBtn').textContent='リスタート';
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+
+function toGame(e){
+  const r = cv.getBoundingClientRect();
+  return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height };
+}
+cv.addEventListener('pointermove', e=>{ const p=toGame(e); pointer.x=p.x; pointer.y=p.y; pointer.seen=true; });
+cv.addEventListener('pointerdown', e=>{
+  const p=toGame(e); pointer.x=p.x; pointer.y=p.y; pointer.seen=true;
+  if(state==='ready' || state==='end'){ startGame(); return; }
+  swingNet(p.x,p.y);
+});
+
+function swingNet(x,y){
+  net.swing = 1; net.sx=x; net.sy=y;
+  if(state!=='play' || !rabbit) return;
+  const d = Math.hypot(rabbit.x-x, rabbit.y-y);
+  if(d <= 62){
+    caught++; rabbit.caughtAnim = 1;
+    burst(rabbit.x, rabbit.y, '#ffd94d'); burst(rabbit.x, rabbit.y, '#ff9ecb');
+    popups.push({x:rabbit.x, y:rabbit.y-70, text:'つかまえた！ '+caught+'匹', t:0, color:'#fff3b0'});
+    beep(880,.09); setTimeout(()=>beep(1320,.12),90);
+    if(caught >= GOAL){ endGame(true); return; }
+    spawnRabbit();
+  } else if(d <= 150 && rabbit.hopCd<=0){
+    // チャッピーのひねり：捕まる直前にぴょんと跳ねて逃げる
+    startHop(x,y); misses++;
+    popups.push({x:rabbit.x, y:rabbit.y-70, text:'ぴょん！', t:0, color:'#ffffff'});
+    beep(520,.08);
+  } else {
+    misses++; shake = Math.max(shake, 4); beep(220,.07);
+  }
+}
+function startHop(fromX, fromY){
+  const dx = rabbit.x-fromX, dy = rabbit.y-fromY, m = Math.hypot(dx,dy)||1;
+  rabbit.hop = 1; rabbit.hopCd = 1.1;
+  rabbit.hopDirX = dx/m; rabbit.hopDirY = dy/m - 0.35;
+  const hm = Math.hypot(rabbit.hopDirX, rabbit.hopDirY)||1;
+  rabbit.hopDirX/=hm; rabbit.hopDirY/=hm;
+  rabbit.face = rabbit.hopDirX>=0?1:-1;
+}
+function endGame(win){
+  state='end';
+  popups.push({x:W/2, y:150, text: win?'せいこう！':'おしまい', t:0, color:'#fff3b0', big:true});
+}
+function burst(x,y,color){
+  for(let i=0;i<16;i++){ const a=rand(0,6.28), s=rand(60,260);
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:0,life:rand(.4,.8),color,r:rand(3,7)}); }
+}
+let audioCtx=null;
+function beep(freq,dur){
+  if(DEMO) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value=freq; o.type='sine';
+    g.gain.setValueAtTime(.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+function update(dt){
+  elapsed += dt;
+  if(net.swing>0) net.swing = Math.max(0, net.swing - dt*3.2);
+  if(shake>0) shake = Math.max(0, shake - dt*22);
+  particles = particles.filter(p=>{ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; return p.t<p.life; });
+  popups = popups.filter(p=>{ p.t+=dt; p.y-=34*dt; return p.t<1.3; });
+  // 網は指／カーソルに少し遅れてついてくる
+  const tx = pointer.seen?pointer.x:net.x, ty = pointer.seen?pointer.y:net.y;
+  net.x += (tx-net.x)*Math.min(1,dt*14); net.y += (ty-net.y)*Math.min(1,dt*14);
+
+  if(state!=='play' || !rabbit) return;
+  timeLeft -= dt;
+  if(timeLeft<=0){ timeLeft=0; endGame(caught>=GOAL); return; }
+
+  const r = rabbit;
+  r.wob += dt*10; r.hopCd -= dt;
+  const dx = r.x-pointer.x, dy = r.y-pointer.y, dist = Math.hypot(dx,dy);
+  if(r.hop>0){
+    r.hop = Math.max(0, r.hop - dt*2.4);
+    r.x += r.hopDirX*560*dt; r.y += r.hopDirY*560*dt;
+  } else {
+    // 網が近づくと逃げる。遠い時は草原をうろうろ
+    if(pointer.seen && dist < 240){
+      const f = (240-dist)/240;
+      r.vx += (dx/(dist||1))*f*7*dt*3; r.vy += (dy/(dist||1))*f*7*dt*3;
+      if(dist < 105 && r.hopCd<=0) startHop(pointer.x, pointer.y);
+    } else {
+      r.vx += Math.cos(elapsed*1.7+r.wob)*dt*.8;
+      r.vy += Math.sin(elapsed*2.3+r.wob)*dt*.8;
+    }
+    const m = Math.hypot(r.vx,r.vy)||1;
+    const sp = r.speed * (pointer.seen && dist<240 ? 1.35 : 0.55);
+    r.x += r.vx/m*sp*dt; r.y += r.vy/m*sp*dt;
+    if(Math.abs(r.vx)>0.08) r.face = r.vx>=0?1:-1;
+  }
+  // 画面の端で跳ね返る
+  if(r.x<80){r.x=80;r.vx=Math.abs(r.vx);} if(r.x>W-80){r.x=W-80;r.vx=-Math.abs(r.vx);}
+  if(r.y<140){r.y=140;r.vy=Math.abs(r.vy);} if(r.y>H-80){r.y=H-80;r.vy=-Math.abs(r.vy);}
+
+  if(DEMO) demoControl(dt);
+}
+
+// 動画撮影用の自動プレイ：追いかけて、時々外して、時々捕まえる
+function demoControl(dt){
+  demoT += dt;
+  const r = rabbit; if(!r) return;
+  const lag = 0.55 + 0.25*Math.sin(demoT*0.9);
+  pointer.seen = true;
+  pointer.x += ((r.x + Math.sin(demoT*2.1)*46) - pointer.x)*Math.min(1,dt*3.2*lag+dt);
+  pointer.y += ((r.y + Math.cos(demoT*1.7)*34) - pointer.y)*Math.min(1,dt*3.2*lag+dt);
+  if(demoT >= demoNextClick){
+    demoClicks++;
+    // 1・2回目は少し外してぴょんと逃がし、3回目以降は捕まえる
+    if(demoClicks<=2) swingNet(r.x+rand(80,110)*(Math.random()<.5?-1:1), r.y+rand(-40,40));
+    else swingNet(r.x, r.y);
+    demoNextClick = demoT + rand(2.6,3.8);
+  }
+}
+
+/* ---------- 描画 ---------- */
+const flowers=[]; for(let i=0;i<70;i++) flowers.push({x:rand(20,W-20),y:rand(130,H-20),c:['#fff','#ffd94d','#ff9ecb','#b7a6ff'][i%4],r:rand(3,6)});
+const grassBlades=[]; for(let i=0;i<160;i++) grassBlades.push({x:rand(0,W),y:rand(120,H),h:rand(10,24),lean:rand(-5,5)});
+
+function gear(x,y,r,teeth,rot,color){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.fillStyle=color;
+  for(let i=0;i<teeth;i++){ ctx.rotate(Math.PI*2/teeth); ctx.fillRect(-r*.16,-r*1.18,r*.32,r*.34); }
+  ctx.beginPath(); ctx.arc(0,0,r,0,6.29); ctx.fill();
+  ctx.globalCompositeOperation='destination-out';
+  ctx.beginPath(); ctx.arc(0,0,r*.42,0,6.29); ctx.fill();
+  ctx.globalCompositeOperation='source-over';
+  ctx.beginPath(); ctx.arc(0,0,r*.42,0,6.29); ctx.strokeStyle='rgba(90,55,20,.55)'; ctx.lineWidth=3; ctx.stroke();
+  ctx.restore();
+}
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#a8dcff'); g.addColorStop(.22,'#cdeeb0'); g.addColorStop(.3,'#8fd16a'); g.addColorStop(1,'#5da244');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // 太陽と雲
+  ctx.fillStyle='#fff3a6'; ctx.beginPath(); ctx.arc(862,66,36,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  [[150,58,44],[205,66,32],[640,48,38],[695,56,28]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.29);ctx.fill();});
+  // 遠くの丘と木
+  ctx.fillStyle='#79bd58'; ctx.beginPath(); ctx.ellipse(180,205,330,90,0,Math.PI,0); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(820,215,360,100,0,Math.PI,0); ctx.fill();
+  [[70,150],[905,145],[845,175]].forEach(t=>{
+    ctx.fillStyle='#7a4a24'; ctx.fillRect(t[0]-7,t[1],14,54);
+    ctx.fillStyle='#3f8f3a'; ctx.beginPath(); ctx.arc(t[0],t[1]-26,42,0,6.29); ctx.arc(t[0]-30,t[1]-4,30,0,6.29); ctx.arc(t[0]+30,t[1]-4,30,0,6.29); ctx.fill();
+  });
+  // 柵
+  ctx.fillStyle='#a9743f';
+  for(let x=8;x<W;x+=64) ctx.fillRect(x,196,10,44);
+  ctx.fillRect(0,206,W,8); ctx.fillRect(0,226,W,8);
+  // 草と花
+  ctx.strokeStyle='rgba(46,120,40,.65)'; ctx.lineWidth=3; ctx.lineCap='round';
+  grassBlades.forEach(b=>{ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.lean,b.y-b.h);ctx.stroke();});
+  flowers.forEach(f=>{ ctx.fillStyle=f.c;
+    for(let i=0;i<5;i++){const a=i/5*6.28;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*f.r,f.y+Math.sin(a)*f.r,f.r*.75,0,6.29);ctx.fill();}
+    ctx.fillStyle='#ffb703'; ctx.beginPath(); ctx.arc(f.x,f.y,f.r*.6,0,6.29); ctx.fill(); });
+  // にんじん畑（右下）
+  for(let i=0;i<5;i++){ const x=790+i*34, y=545+((i%2)*16);
+    ctx.fillStyle='#ff8c42'; ctx.beginPath(); ctx.moveTo(x-9,y); ctx.lineTo(x+9,y); ctx.lineTo(x,y+26); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#3f8f3a'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-8,y-16); ctx.moveTo(x,y); ctx.lineTo(x,y-20); ctx.moveTo(x,y); ctx.lineTo(x+8,y-16); ctx.stroke(); }
+  // スチームパンクの歯車とランタン
+  gear(52,556,34,9,elapsed*.25,'rgba(176,116,44,.85)');
+  gear(112,578,22,8,-elapsed*.4,'rgba(140,90,36,.85)');
+  [[38,120],[922,120]].forEach(p=>{
+    ctx.fillStyle='#5b3a1e'; ctx.fillRect(p[0]-4,p[1],8,86);
+    ctx.fillStyle='#3c2a18'; ctx.fillRect(p[0]-17,p[1]-34,34,40);
+    ctx.fillStyle='#ffd97a'; ctx.fillRect(p[0]-11,p[1]-28,22,28);
+    ctx.fillStyle='#8a5a2b'; ctx.beginPath(); ctx.moveTo(p[0]-21,p[1]-34); ctx.lineTo(p[0],p[1]-52); ctx.lineTo(p[0]+21,p[1]-34); ctx.closePath(); ctx.fill();
+  });
+}
+function drawRabbit(r){
+  const hopLift = r.hop>0 ? Math.sin((1-r.hop)*Math.PI)*64 : 0;
+  const bob = r.hop>0 ? 0 : Math.abs(Math.sin(r.wob))*7;
+  const x=r.x, y=r.y-hopLift-bob, f=r.face;
+  // 影
+  ctx.fillStyle='rgba(30,70,25,.32)';
+  ctx.beginPath(); ctx.ellipse(r.x,r.y+34,44-hopLift*.22,11,0,0,6.29); ctx.fill();
+  ctx.save(); ctx.translate(x,y); ctx.scale(f,1);
+  const squash = r.hop>0 ? 1+Math.sin((1-r.hop)*Math.PI)*.12 : 1+Math.sin(r.wob*2)*.03;
+  ctx.scale(2-squash>0?1/Math.sqrt(squash):1, squash);
+  // しっぽ
+  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(-42,8,16,0,6.29); ctx.fill();
+  ctx.strokeStyle='#c9a2a2'; ctx.lineWidth=3; ctx.stroke();
+  // 後ろ足・前足
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#c9a2a2';
+  ctx.beginPath(); ctx.ellipse(-22,32,24,11,0,0,6.29); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(26,34,20,10,0,0,6.29); ctx.fill(); ctx.stroke();
+  // 体
+  ctx.beginPath(); ctx.ellipse(0,6,48,36,0,0,6.29); ctx.fillStyle='#ffffff'; ctx.fill(); ctx.stroke();
+  // 耳（少し短め、後ろへなびく）
+  const earSway = Math.sin(r.wob)*4 - (r.hop>0?14:0);
+  [[16,-38,-.25],[34,-34,.18]].forEach(e=>{
+    ctx.save(); ctx.translate(e[0],e[1]); ctx.rotate(e[2]+earSway*.01);
+    ctx.beginPath(); ctx.ellipse(0,-34,13,40,0,0,6.29); ctx.fillStyle='#ffffff'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,-32,6.5,29,0,0,6.29); ctx.fillStyle='#ffb3c8'; ctx.fill();
+    ctx.restore();
+  });
+  // 頭
+  ctx.beginPath(); ctx.arc(38,-16,30,0,6.29); ctx.fillStyle='#ffffff'; ctx.fill(); ctx.stroke();
+  // 目・鼻・口・ほっぺ
+  ctx.fillStyle='#33241f'; ctx.beginPath(); ctx.arc(50,-22,5,0,6.29); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(52,-24,1.8,0,6.29); ctx.fill();
+  ctx.fillStyle='#ff8fab'; ctx.beginPath(); ctx.ellipse(66,-12,5,4,0,0,6.29); ctx.fill();
+  ctx.strokeStyle='#a06a6a'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(60,-6,6,.2,2.4); ctx.stroke();
+  ctx.fillStyle='rgba(255,158,203,.55)'; ctx.beginPath(); ctx.ellipse(42,-6,9,6,0,0,6.29); ctx.fill();
+  // 首の真鍮ベル（スチームパンク小物）
+  ctx.fillStyle='#d9a441'; ctx.beginPath(); ctx.arc(24,10,8,0,6.29); ctx.fill();
+  ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=2; ctx.stroke();
+  ctx.restore();
+}
+function drawNet(){
+  const swing = net.swing;
+  const x = swing>0? net.sx : net.x, y = swing>0? net.sy : net.y;
+  const scale = swing>0 ? 1+Math.sin((1-swing)*Math.PI)*.35 : 1;
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  // 柄
+  ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=11; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(38,44); ctx.lineTo(96,118); ctx.stroke();
+  ctx.strokeStyle='#d9a441'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(38,44); ctx.lineTo(96,118); ctx.stroke();
+  // 網
+  ctx.fillStyle='rgba(255,255,255,.20)';
+  ctx.beginPath(); ctx.ellipse(0,0,62,50,-.5,0,6.29); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=2;
+  for(let i=-4;i<=4;i++){ ctx.beginPath(); ctx.ellipse(0,0,Math.abs(i)*13+6,50,-.5,0,6.29); ctx.stroke();
+                         ctx.beginPath(); ctx.ellipse(0,0,62,Math.abs(i)*10+5,-.5,0,6.29); ctx.stroke(); }
+  ctx.strokeStyle='#b0742c'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.ellipse(0,0,62,50,-.5,0,6.29); ctx.stroke();
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawHUD(){
+  // 上の帯：タイマーと捕まえた数（大事な表示は上部に固定）
+  ctx.fillStyle='rgba(59,38,20,.88)'; roundRect(16,14,505,64,16); ctx.fill();
+  ctx.strokeStyle='#d9a441'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle='#ffe9bd'; ctx.font='bold 30px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('のこり '+Math.ceil(timeLeft)+'秒', 36, 47);
+  ctx.fillText('つかまえた '+caught+' / '+GOAL+'匹', 238, 47);
+  // タイマーバー
+  ctx.fillStyle='rgba(255,255,255,.25)'; roundRect(16,86,505,14,7); ctx.fill();
+  ctx.fillStyle= timeLeft<8 ? '#ff6b6b' : '#ffd94d';
+  const wbar = 505*Math.max(0,timeLeft/LIMIT);
+  if(wbar>14){ roundRect(16,86,wbar,14,7); ctx.fill(); }
+  if(misses>0){ ctx.fillStyle='rgba(59,38,20,.75)'; roundRect(792,14,152,44,14); ctx.fill();
+    ctx.fillStyle='#ffe9bd'; ctx.font='bold 22px sans-serif'; ctx.fillText('にげられた '+misses, 808, 37); }
+}
+function drawCenterPanel(title, lines){
+  ctx.fillStyle='rgba(40,26,14,.72)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff8ec'; roundRect(W/2-330,H/2-150,660,300,26); ctx.fill();
+  ctx.strokeStyle='#d9a441'; ctx.lineWidth=6; ctx.stroke();
+  ctx.fillStyle='#5b3a1e'; ctx.textAlign='center';
+  ctx.font='bold 46px sans-serif'; ctx.fillText(title, W/2, H/2-72);
+  ctx.font='26px sans-serif';
+  lines.forEach((s,i)=>ctx.fillText(s, W/2, H/2-8+i*42));
+}
+function draw(){
+  ctx.save();
+  if(shake>0) ctx.translate(rand(-shake,shake), rand(-shake,shake));
+  drawBackground();
+  if(rabbit && state!=='end') drawRabbit(rabbit);
+  particles.forEach(p=>{ ctx.globalAlpha=1-p.t/p.life; ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29); ctx.fill(); ctx.globalAlpha=1; });
+  drawNet();
+  ctx.restore();
+  drawHUD();
+  popups.forEach(p=>{ ctx.globalAlpha=Math.max(0,1-p.t/1.3);
+    ctx.font='bold '+(p.big?54:34)+'px sans-serif'; ctx.textAlign='center';
+    ctx.lineWidth=7; ctx.strokeStyle='rgba(90,55,20,.9)'; ctx.strokeText(p.text,p.x,p.y);
+    ctx.fillStyle=p.color; ctx.fillText(p.text,p.x,p.y); ctx.globalAlpha=1; });
+  if(state==='ready') drawCenterPanel('うさぎを捕まえよう！',
+    ['30秒で'+GOAL+'匹捕まえたら成功','網を近づけてタップ／クリック','捕まる直前にぴょんと跳ねるよ','画面かスタートを押してね']);
+  if(state==='end'){
+    const win = caught>=GOAL;
+    drawCenterPanel(win?'せいこう！':'おしまい',
+      [win? GOAL+'匹つかまえた！':'つかまえたのは '+caught+'匹',
+       'にげられた回数 '+misses+'回',
+       'もう一度あそぶには画面かリスタートを押してね']);
+  }
+}
+function frame(ts){
+  const dt = Math.min(.05, lastTs? (ts-lastTs)/1000 : .016);
+  lastTs = ts;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if(DEMO) startGame();
+/* 撮影用：?demo=1&record=1 で自動プレイをcanvas録画し、終わったらwebmをダウンロードする */
+if(DEMO && params.get('record')==='1' && cv.captureStream && window.MediaRecorder){
+  try{
+    const stream = cv.captureStream(30);
+    const mime = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+      .find(m=>MediaRecorder.isTypeSupported(m)) || '';
+    const rec = new MediaRecorder(stream, mime?{mimeType:mime,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000});
+    const chunks=[];
+    rec.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+    rec.onstop = ()=>{
+      const blob = new Blob(chunks,{type:'video/webm'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.id='dlLink'; a.href=url; a.download='rabbit-catch-actual-play.webm';
+      a.textContent='録画をダウンロード'; a.style.cssText='color:#ffd94d;font-size:20px;font-weight:700';
+      document.getElementById('bar').appendChild(a);
+      window.__recordDone = true; window.__recordSize = blob.size;
+      document.title = 'RECORD_DONE';
+      a.click();
+    };
+    rec.start(250);
+    window.__recorder = rec;
+    const stopCheck = setInterval(()=>{
+      if(state==='end'){ clearInterval(stopCheck); setTimeout(()=>{ if(rec.state!=='inactive') rec.stop(); }, 2200); }
+    }, 300);
+    setTimeout(()=>{ if(rec.state!=='inactive') rec.stop(); }, 45000);
+  }catch(e){ document.title='RECORD_ERROR'; window.__recordError=String(e); }
+}
+window.__game = { get state(){return state;}, get caught(){return caught;},
+  get misses(){return misses;}, get timeLeft(){return timeLeft;},
+  get rabbit(){return rabbit;}, startGame, swingNet, update };
+</script>
+</body>
+</html>

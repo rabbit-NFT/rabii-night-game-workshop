@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぐらぐらケーキ積み</title>
+<style>body{margin:0;background:#3a2430;display:flex;flex-direction:column;align-items:center;font-family:sans-serif}
+canvas{width:min(100vw,960px);height:auto;touch-action:manipulation}
+#bar{color:#ffe9bd;font-weight:700;padding:8px}</style></head>
+<body><canvas id="cv" width="960" height="600"></canvas><div id="bar">「つむ」で高得点、崩れる前に「やめる」</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
+let state='title',round=1,total=0,unbanked=0,t=0,last=performance.now(),msg='',msgT=0,results=[],reviews=[];
+let layers=[],collapsed=0,demoT=0,bankFx=0,shake=0,particles=[],popT=0,lastBank=0;
+const COLORS=['#ff9ec4','#fff3d6','#a8e6ff','#c9f2c0','#ffd94d','#e6c9ff','#ffb38a','#ffd1e8','#b8f0e0'];
+const TOPS=['いちご','クリーム','ブルーベリー','ミント','プリン','ぶどう','みかん','さくらんぼ','メロン'];
+function resetRound(){layers=[];unbanked=0;collapsed=0;bankFx=0;}
+function startGame(){state='play';round=1;total=0;results=[];reviews=[];demoT=0;particles=[];resetRound();say('ケーキを積め！欲張るなよ？');}
+function say(s){msg=s;msgT=2.2;}
+function wobble(){return layers.length*0.09+layers.reduce((a,l)=>a+Math.abs(l.off),0)*0.004;}
+function burst(x,y,n,cols){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=80+Math.random()*260;
+  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,life:0.9+Math.random()*0.7,c:cols[i%cols.length],r:4+Math.random()*7});}}
+function nextRound(){if(round>=3)state='end';else{round++;resetRound();say(round+'回目！何段でやめる？');}}
+function stack(){if(state!=='play'||collapsed>0||bankFx>0)return;
+  const h=layers.length,off=(Math.random()*2-1)*(10+h*4);
+  layers.push({off,w:300-h*13,c:COLORS[h%COLORS.length],born:t});
+  const pts=20+h*15;unbanked+=pts;popT=0.35;
+  const risk=DEMO?0:(h>4?(h-4)*0.12+Math.abs(off)*0.004:0); // demoは台本通り（6確定→9崩壊→4確定）
+  const forceDemo=DEMO&&round===2&&layers.length>=9;
+  if(forceDemo||Math.random()<risk){collapsed=0.001;shake=0.6;results.push(0);
+    reviews.push(layers.length+'段目で崩れた');say('大崩壊！！ 0点');unbanked=0;
+    burst(480,240,46,['#ff9ec4','#fff3d6','#ffd94d','#e83a4d']);}
+  else say(layers.length+'段！ +'+pts+'点（いま'+unbanked+'点）');}
+function bank(){if(state!=='play'||collapsed>0||bankFx>0||layers.length===0)return;
+  total+=unbanked;results.push(unbanked);lastBank=unbanked;
+  reviews.push(layers.length+'段でやめて'+unbanked+'点');
+  say(unbanked+'点もちかえり！');bankFx=1.15;unbanked=0;
+  burst(480,300-layers.length*30,40,['#ffd94d','#ff9ec4','#7ec850','#fff']);}
+function update(dt){t+=dt;if(msgT>0)msgT-=dt;if(popT>0)popT-=dt;if(shake>0)shake-=dt;
+  particles=particles.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p.life>0;});
+  if(state!=='play')return;
+  if(collapsed>0){collapsed+=dt;if(collapsed>1.9)nextRound();return;}
+  if(bankFx>0){bankFx-=dt;if(bankFx<=0)nextRound();return;}
+  if(DEMO){demoT+=dt;
+    const target=[6,99,4][round-1];
+    if(demoT>0.72){demoT=0;
+      if(layers.length>=target)bank();else stack();}}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function drawRabbit(danger){
+  const bob=Math.sin(t*3)*3, twitch=danger?Math.sin(t*26)*0.16:Math.sin(t*2)*0.04;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(130,452+bob,50,40,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(100,412+bob,32,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(88,360+bob,11,34,-0.15+twitch,0,7);ctx.ellipse(114,360+bob,11,34,0.15-twitch,0,7);ctx.fill();
+  ctx.fillStyle='#ffb7c9';ctx.beginPath();ctx.ellipse(88,364+bob,5,22,-0.15+twitch,0,7);ctx.ellipse(114,364+bob,5,22,0.15-twitch,0,7);ctx.fill();
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(92,408+bob,danger?7:5,0,7);ctx.fill();
+  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(112,420+bob,4,0,7);ctx.fill();
+  ctx.fillStyle='#fff';rr(70,350+bob,60,28,10);ctx.fill();
+  ctx.fillStyle='#e83a4d';ctx.beginPath();ctx.arc(100,352+bob,9,0,7);ctx.fill();
+  if(danger){ctx.fillStyle='#ff5a4d';ctx.font='bold 30px sans-serif';ctx.textAlign='center';
+    ctx.fillText('！',158,392+bob);ctx.textAlign='left';}
+}
+function draw(){
+  const g=ctx.createLinearGradient(0,0,0,600);g.addColorStop(0,'#5a3448');g.addColorStop(1,'#8a5570');
+  ctx.fillStyle=g;ctx.fillRect(0,0,960,600);
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()*2-1)*shake*16,(Math.random()*2-1)*shake*12);
+  // 壁飾り
+  ctx.fillStyle='rgba(255,233,189,.18)';
+  for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(70+i*140,44,16,0,7);ctx.fill();}
+  ctx.fillStyle='#6e4525';ctx.fillRect(0,500,960,100);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(480,498,240,30,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8dcc8';ctx.beginPath();ctx.ellipse(480,490,200,22,0,0,7);ctx.fill();
+  const sway=Math.sin(t*2.2)*wobble()*38;
+  let x=480,y=486;
+  layers.forEach((l,i)=>{
+    const age=Math.min(1,(t-l.born)*5), drop=(1-age)*-46;
+    const lx=x+l.off+sway*(i+1)/Math.max(1,layers.length),ly=y-38+drop;
+    const fall=collapsed>0?Math.min(1,collapsed*1.5)*(i%2?190:-190)*(0.25+i/layers.length):0;
+    const fy=collapsed>0?ly+Math.min(1,collapsed*1.5)*(30+i*22):ly;
+    const rot=collapsed>0?(i%2?1:-1)*Math.min(1,collapsed*1.5)*0.55:Math.sin(t*2.2+i*0.35)*wobble()*0.05;
+    ctx.save();ctx.translate(lx+fall,fy+19);ctx.rotate(rot);
+    ctx.fillStyle=l.c;rr(-l.w/2,-19,l.w,38,12);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.8)';rr(-l.w/2,-19,l.w,13,7);ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.08)';rr(-l.w/2,10,l.w,9,5);ctx.fill();
+    if(i===layers.length-1&&collapsed===0){ctx.fillStyle='#e83a4d';ctx.beginPath();ctx.arc(0,-31,15,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.65)';ctx.beginPath();ctx.arc(-5,-36,5,0,7);ctx.fill();
+      ctx.strokeStyle='#2e7d32';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-43);ctx.quadraticCurveTo(12,-59,22,-57);ctx.stroke();}
+    ctx.restore();
+    y-=38;});
+  if(bankFx>0){ctx.fillStyle='#ffd94d';ctx.strokeStyle='rgba(90,55,20,.8)';ctx.lineWidth=7;
+    ctx.font='bold 58px sans-serif';ctx.textAlign='center';
+    const sc=1+Math.max(0,bankFx-0.85)*1.4;ctx.save();ctx.translate(480,210);ctx.scale(sc,sc);
+    ctx.strokeText('確定！ +'+lastBank+'点',0,0);ctx.fillText('確定！ +'+lastBank+'点',0,0);ctx.restore();ctx.textAlign='left';}
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,Math.min(1,p.life));ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1;});
+  drawRabbit(wobble()>0.55&&collapsed===0);
+  // ぐらぐらゲージ
+  const w=Math.min(1,wobble());
+  ctx.fillStyle='rgba(0,0,0,.55)';rr(600,60,340,62,14);ctx.fill();
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 26px sans-serif';ctx.fillText('ぐらぐら',618,100);
+  ctx.fillStyle='#3a2c18';rr(730,76,190,26,12);ctx.fill();
+  ctx.fillStyle=w>0.65?'#ff5a4d':w>0.35?'#ffb020':'#7ec850';rr(730,76,Math.max(10,190*w),26,12);ctx.fill();
+  if(w>0.65&&collapsed===0){ctx.fillStyle='#ff5a4d';ctx.font='bold 22px sans-serif';ctx.fillText('あぶない！',800,58);}
+  // HUD
+  ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,470,64,16);ctx.fill();
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
+  ctx.fillText('合計 '+total+'点',34,56);
+  ctx.fillText('いま '+unbanked+'点（'+layers.length+'段）',215,56);
+  ctx.font='bold 24px sans-serif';ctx.fillStyle='#fff';
+  ctx.fillText(round+' / 3回目　つぎ +'+(20+layers.length*15)+'点',34,112);
+  if(msgT>0&&bankFx<=0){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=8;
+    ctx.font='bold 46px sans-serif';ctx.textAlign='center';
+    ctx.strokeText(msg,480,168);ctx.fillText(msg,480,168);ctx.textAlign='left';}
+  // ボタン
+  const pulse=popT>0?1+popT*0.12:1;
+  ctx.save();ctx.translate(285,553);ctx.scale(pulse,pulse);
+  ctx.fillStyle='#ff7eb0';rr(-165,-33,330,66,18);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.fillText('つむ！',0,12);ctx.restore();
+  ctx.fillStyle=layers.length?'#2e9e5b':'#6b8f74';rr(510,520,330,66,18);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';
+  ctx.fillText('やめる（確定）',675,565);ctx.textAlign='left';
+  ctx.restore();
+  if(state==='title'||state==='end'){ctx.fillStyle='rgba(40,18,30,.86)';ctx.fillRect(0,0,960,600);
+    ctx.fillStyle='#ffe9bd';ctx.textAlign='center';
+    ctx.font='bold 60px sans-serif';ctx.fillText(state==='title'?'ぐらぐらケーキ積み':'おわり！ 合計 '+total+'点',480,196);
+    ctx.font='bold 32px sans-serif';ctx.fillStyle='#fff';
+    ctx.fillText(state==='title'?'積むほど高得点。崩れる前にやめて持ち帰れ！':'もう一回やる？ タップで再開',480,262);
+    if(state==='title'){ctx.font='bold 28px sans-serif';ctx.fillStyle='#ffd94d';
+      ctx.fillText('つむ＝点が増える　やめる＝確定　崩れたら0点',480,330);
+      ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';ctx.fillText('タップでスタート（3回勝負）',480,404);}
+    if(state==='end'){ctx.font='bold 30px sans-serif';
+      reviews.forEach((r,i)=>{ctx.fillStyle=results[i]===0?'#ff9a8a':'#c9f2c0';
+        ctx.fillText((i+1)+'回目: '+r,480,336+i*52);});
+      ctx.fillStyle='#ffd94d';ctx.font='bold 34px sans-serif';
+      ctx.fillText('みんななら何段でやめる？',480,520);}
+    ctx.textAlign='left';}
+}
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
+  if(state!=='play'){startGame();return;}
+  if(y>520&&x>510)bank();else stack();});
+if(DEMO)setTimeout(startGame,600);
+if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
+  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='actual-play.webm';a.textContent='録画をダウンロード';
+    document.getElementById('bar').appendChild(a);window.__recordDone=true;window.__recordSize=blob.size;
+    document.title='RECORD_DONE';a.click();};
+  rec.start(250);
+  const chk=setInterval(()=>{if(state==='end'){clearInterval(chk);setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},2400);}},300);
+  setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},45000);
+}catch(e){document.title='RECORD_ERROR';window.__recordError=String(e);}}
+window.__game={get state(){return state;},get total(){return total;},get round(){return round;},
+  get results(){return results;},get reviews(){return reviews;},
+  get layers(){return layers.length;},get unbanked(){return unbanked;},get collapsed(){return collapsed;},
+  startGame,stack,bank};
+</script></body></html>
