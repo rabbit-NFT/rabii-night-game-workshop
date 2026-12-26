@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SEポン出し工房 — 夜のゲーム工房サウンドパッド</title>
+  <style>
+    :root {
+      --bg-deep: #0b0e18;
+      --bg-panel: #14192b;
+      --bg-panel-hi: #1b223a;
+      --bg-pad: #1a2138;
+      --bg-pad-hover: #232c4a;
+      --border: #2c3658;
+      --border-hi: #47578a;
+      --text-main: #f3f5fc;
+      --text-sub: #a3aec9;
+      --text-dim: #737fa3;
+      --amber: #f5b041;
+      --amber-glow: rgba(245, 176, 65, 0.35);
+      --cyan: #38d9c0;
+      --cyan-glow: rgba(56, 217, 192, 0.3);
+      --coral: #f05d7b;
+      --violet: #a78bfa;
+      --gold: #ffd166;
+      --lime: #7ae582;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(245, 176, 65, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(56, 217, 192, 0.1), transparent 38%),
+        var(--bg-deep);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      touch-action: manipulation;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px 48px;
+    }
+
+    /* ヘッダー */
+    .header {
+      background: linear-gradient(145deg, rgba(27, 34, 58, 0.96), rgba(16, 21, 38, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--amber), #e67e22);
+      color: #121521;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 900;
+      box-shadow: 0 0 18px var(--amber-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(56, 217, 192, 0.12);
+      border: 1px solid rgba(56, 217, 192, 0.45);
+      color: #9bf3e5;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .local-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .header-note {
+      margin: 10px 0 0;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+
+    /* セクション見出し */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 16px 2px 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* 場面フィルタ */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 10px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .filter-chip.is-active {
+      background: rgba(245, 176, 65, 0.18);
+      border-color: var(--amber);
+      color: #ffe3b0;
+      box-shadow: 0 0 12px rgba(245, 176, 65, 0.2);
+    }
+
+    /* SEパッドグリッド */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .pad-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 780px) {
+      .pad-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .se-pad {
+      position: relative;
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      min-height: 108px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: linear-gradient(180deg, var(--bg-pad-hover) 0%, var(--bg-pad) 100%);
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      box-shadow:
+        0 6px 0 #0a0d17,
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.06s ease, box-shadow 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .se-pad::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 0%, var(--pad-accent, var(--amber)), transparent 70%);
+      opacity: 0.1;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    .se-pad:active,
+    .se-pad.is-playing {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #0a0d17,
+        0 0 18px var(--pad-glow, var(--amber-glow));
+    }
+
+    .se-pad.is-playing::before {
+      opacity: 0.32;
+    }
+
+    .se-pad.is-selected {
+      border-color: var(--pad-accent, var(--amber));
+      box-shadow:
+        0 6px 0 #0a0d17,
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 0 16px var(--pad-glow, var(--amber-glow));
+    }
+
+    .se-pad.is-selected:active,
+    .se-pad.is-selected.is-playing {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #0a0d17,
+        0 0 22px var(--pad-glow, var(--amber-glow));
+    }
+
+    .se-pad.is-hidden {
+      display: none;
+    }
+
+    .pad-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .pad-cat {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--pad-accent, var(--amber));
+    }
+
+    .pad-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2f3856;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: background 0.1s, box-shadow 0.1s;
+      flex-shrink: 0;
+    }
+
+    .se-pad.is-selected .pad-led {
+      background: var(--pad-accent, var(--amber));
+      box-shadow: 0 0 8px var(--pad-accent, var(--amber));
+    }
+
+    .se-pad.is-playing .pad-led {
+      background: #ffffff;
+      box-shadow: 0 0 12px #ffffff, 0 0 18px var(--pad-accent, var(--amber));
+    }
+
+    .pad-main {
+      margin: 8px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pad-emoji {
+      font-size: 1.35rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .pad-label {
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      word-break: keep-all;
+    }
+
+    .pad-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--text-sub);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 6px;
+      width: 100%;
+    }
+
+    .pad-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .pad-tuned-dot {
+      display: none;
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .se-pad.is-tuned .pad-tuned-dot {
+      display: inline;
+    }
+
+    /* 音の調整＆WAV書き出し工房パネル */
+    .workshop-panel {
+      margin-top: 16px;
+      background: linear-gradient(160deg, var(--bg-panel-hi), var(--bg-panel));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    .selected-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .selected-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .selected-emoji {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-hi);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      flex-shrink: 0;
+    }
+
+    .selected-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .selected-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .selected-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .selected-desc {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .selected-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      font-size: 0.75rem;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+    }
+
+    .stat-pill strong {
+      color: var(--text-main);
+    }
+
+    /* 波形モニター */
+    .wave-box {
+      margin-top: 12px;
+      background: #090d16;
+      border: 1px solid #263150;
+      border-radius: var(--radius-md);
+      padding: 8px 10px 6px;
+      position: relative;
+    }
+
+    .wave-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    #waveCanvas {
+      display: block;
+      width: 100%;
+      height: 68px;
+      border-radius: 6px;
+    }
+
+    /* スライダー */
+    .sliders {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .sliders {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .slider-card {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slider-label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #252f4f;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd166, var(--amber));
+      border: 2px solid #121728;
+      box-shadow: 0 0 10px var(--amber-glow);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd166, var(--amber));
+      border: 2px solid #121728;
+      box-shadow: 0 0 10px var(--amber-glow);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* 操作ボタン群 */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 560px) {
+      .actions {
+        grid-template-columns: 1fr auto 1.2fr;
+      }
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-md);
+      min-height: 50px;
+      padding: 12px 16px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.06s, filter 0.15s, box-shadow 0.15s;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-play {
+      background: linear-gradient(135deg, var(--cyan), #24b59e);
+      color: #071917;
+      box-shadow: 0 4px 16px var(--cyan-glow);
+    }
+
+    .btn-reset {
+      background: #232b47;
+      color: var(--text-sub);
+      border: 1px solid var(--border-hi);
+    }
+
+    .btn-export {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #ffd166, var(--amber));
+      color: #191206;
+      box-shadow: 0 4px 18px var(--amber-glow);
+    }
+
+    @media (min-width: 560px) {
+      .btn-export {
+        grid-column: auto;
+      }
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .status-line {
+      margin-top: 10px;
+      min-height: 22px;
+      font-size: 0.8rem;
+      color: #9bf3e5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 名前で音が決まるカタログ一覧 */
+    .catalog-panel {
+      margin-top: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .catalog-intro {
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.22);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .catalog-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .catalog-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .catalog-row:last-child {
+      border-bottom: none;
+    }
+
+    .catalog-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .catalog-row.is-selected {
+      background: rgba(245, 176, 65, 0.1);
+    }
+
+    @media (min-width: 680px) {
+      .catalog-row {
+        grid-template-columns: 130px 145px 90px 110px 72px 1fr auto;
+      }
+    }
+
+    .cat-main-mobile {
+      display: contents;
+    }
+
+    .cat-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .cat-jp {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .cat-scene {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--amber);
+      width: fit-content;
+    }
+
+    .cat-vol,
+    .cat-dur {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cat-desc {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+    .cat-play-btn {
+      appearance: none;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-panel-hi);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat-play-btn:active {
+      transform: translateY(1px);
+    }
+
+    @media (max-width: 679px) {
+      .cat-main-mobile {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .cat-mobile-line1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .cat-mobile-line2 {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.76rem;
+        color: var(--text-sub);
+      }
+    }
+
+    .catalog-header-row {
+      display: none;
+    }
+
+    @media (min-width: 680px) {
+      .catalog-header-row {
+        display: grid;
+        grid-template-columns: 130px 145px 90px 110px 72px 1fr 72px;
+        gap: 8px 12px;
+        padding: 9px 14px;
+        background: rgba(0, 0, 0, 0.34);
+        border-bottom: 1px solid var(--border);
+        font-size: 0.74rem;
+        font-weight: 800;
+        color: var(--text-dim);
+      }
+    }
+
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">♪</div>
+          <div>
+            <h1 class="brand-title">SEポン出し工房</h1>
+            <p class="brand-sub">夜のゲーム工房サウンドパッド ／ 波形合成で即ポン出し＆WAV保存</p>
+          </div>
+        </div>
+        <div class="local-badge" aria-label="ローカル完結">
+          <span class="local-dot" aria-hidden="true"></span>
+          <span>データは端末の中だけ</span>
+        </div>
+      </div>
+      <div class="header-note">
+        <span>ログインなし・個人情報なし・外部通信なし</span>
+        <span>音声ファイル不要（Web Audio APIでその場で合成）</span>
+      </div>
+    </header>
+
+    <section aria-labelledby="padSectionTitle">
+      <div class="section-head">
+        <h2 id="padSectionTitle" class="section-title">🎛️ 場面別SEパッド</h2>
+        <span class="section-hint">タップで即再生・長押し不要</span>
+      </div>
+
+      <div id="filterBar" class="filter-bar" role="tablist" aria-label="場面フィルタ"></div>
+      <div id="padGrid" class="pad-grid" aria-label="SEポン出しパッド一覧"></div>
+    </section>
+
+    <section class="workshop-panel" aria-labelledby="tuneSectionTitle">
+      <div class="section-head" style="margin-top: 0;">
+        <h2 id="tuneSectionTitle" class="section-title">🔧 音の調整 ＆ WAV書き出し</h2>
+        <span class="section-hint">選択中の音を加工して保存</span>
+      </div>
+
+      <div class="selected-bar">
+        <div class="selected-info">
+          <div id="selectedEmoji" class="selected-emoji" aria-hidden="true">🎉</div>
+          <div>
+            <div class="selected-name-row">
+              <span id="selectedTitle" class="selected-title">成功ファンファーレ</span>
+              <span id="selectedCode" class="selected-code">success</span>
+            </div>
+            <div id="selectedDesc" class="selected-desc">明るい上昇ファンファーレ</div>
+          </div>
+        </div>
+        <div class="selected-stats">
+          <span class="stat-pill">場面: <strong id="selectedScene">成功</strong></span>
+          <span class="stat-pill">音量目安: <strong id="selectedVol">標準 (-6 dB)</strong></span>
+          <span class="stat-pill">実長さ: <strong id="selectedDur">0.55秒</strong></span>
+        </div>
+      </div>
+
+      <div class="wave-box">
+        <div class="wave-head">
+          <span>合成波形プレビュー（リアルタイム生成）</span>
+          <span id="waveInfo">44.1kHz / 16-bit WAV</span>
+        </div>
+        <canvas id="waveCanvas" width="640" height="136" aria-label="選択中のSEの波形プレビュー"></canvas>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-card">
+          <div class="slider-top">
+            <label for="pitchSlider" class="slider-label">高さ（ピッチ）</label>
+            <span id="pitchValue" class="slider-val">0 半音 (1.00x)</span>
+          </div>
+          <input id="pitchSlider" type="range" min="-12" max="12" step="1" value="0">
+          <div class="slider-scale">
+            <span>低め (-12)</span>
+            <span>標準 (0)</span>
+            <span>高め (+12)</span>
+          </div>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-top">
+            <label for="lengthSlider" class="slider-label">長さ（スピード）</label>
+            <span id="lengthValue" class="slider-val">1.00x (0.55秒)</span>
+          </div>
+          <input id="lengthSlider" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+          <div class="slider-scale">
+            <span>短く (0.5x)</span>
+            <span>標準 (1.0x)</span>
+            <span>長く (2.0x)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="previewBtn" class="btn btn-play">▶ この設定で鳴らす</button>
+        <button type="button" id="resetBtn" class="btn btn-reset">↺ リセット</button>
+        <button type="button" id="wavExport" class="btn btn-export">⬇ WAV書き出し</button>
+      </div>
+
+      <div id="statusLine" class="status-line" role="status" aria-live="polite">
+        パッドをタップするとすぐ鳴ります。スライダーで音を変えてWAV保存できます。
+      </div>
+    </section>
+
+    <section aria-labelledby="catalogSectionTitle">
+      <div class="section-head">
+        <h2 id="catalogSectionTitle" class="section-title">📚 名前で音が決まるSEカタログ</h2>
+        <span class="section-hint">全12種・同じ名前なら毎回同じ音</span>
+      </div>
+
+      <div class="catalog-panel">
+        <div class="catalog-intro">
+          それぞれの音は<strong>名前（ID）</strong>に紐づく固定の波形レシピと乱数シードで合成されるため、いつ開いても・WAVに書き出しても同じ音が再現されます。
+        </div>
+        <div class="catalog-header-row" aria-hidden="true">
+          <span>名前 (ID)</span>
+          <span>表示名</span>
+          <span>分類（場面）</span>
+          <span>音量目安</span>
+          <span>長さ</span>
+          <span>音の特徴</span>
+          <span>試聴</span>
+        </div>
+        <div id="catalogList" class="catalog-list"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      SEポン出し工房 ／ 作：ジェミィ（AIチーム 曲・動画担当） ／ データは端末の中だけ（外部通信なし）
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+       * 1. 名前で音が決まるカタログ定義（12種）
+       * ========================================================= */
+      const SE_CATALOG = [
+        {
+          name: "success",
+          label: "成功ファンファーレ",
+          category: "成功",
+          emoji: "🎉",
+          duration: 0.56,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.62,
+          accent: "#38d9c0",
+          glow: "rgba(56, 217, 192, 0.36)",
+          desc: "明るいCメジャー上昇和音。クリア・正解に。"
+        },
+        {
+          name: "fail",
+          label: "ずっこけ失敗",
+          category: "失敗",
+          emoji: "💥",
+          duration: 0.66,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.62,
+          accent: "#f05d7b",
+          glow: "rgba(240, 93, 123, 0.36)",
+          desc: "下降するワワワワ〜ン。ミスやオチに。"
+        },
+        {
+          name: "greed",
+          label: "欲張りチャリン",
+          category: "欲張り",
+          emoji: "💎",
+          duration: 0.54,
+          volumeLabel: "やや大 (-4 dB)",
+          gain: 0.72,
+          accent: "#ffd166",
+          glow: "rgba(255, 209, 102, 0.38)",
+          desc: "連打チャリン＋きらめき上昇。ガチャや欲張り発言に。"
+        },
+        {
+          name: "confirm",
+          label: "ピシッと確定",
+          category: "確定",
+          emoji: "✅",
+          duration: 0.26,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.64,
+          accent: "#60a5fa",
+          glow: "rgba(96, 165, 250, 0.36)",
+          desc: "キレのある2音ベル。決定・採用・確定演出に。"
+        },
+        {
+          name: "applause",
+          label: "ぱちぱち拍手",
+          category: "盛り上げ",
+          emoji: "👏",
+          duration: 1.15,
+          volumeLabel: "やや大 (-4 dB)",
+          gain: 0.78,
+          accent: "#f5b041",
+          glow: "rgba(245, 176, 65, 0.38)",
+          desc: "多重ハンドクラップ合成。配信の拍手・お祝いに。"
+        },
+        {
+          name: "jump",
+          label: "ぽよんジャンプ",
+          category: "アクション",
+          emoji: "🦘",
+          duration: 0.28,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.58,
+          accent: "#7ae582",
+          glow: "rgba(122, 229, 130, 0.34)",
+          desc: "レトロゲーム王道の急上昇スイープ音。"
+        },
+        {
+          name: "coin",
+          label: "きらりんコイン",
+          category: "欲張り",
+          emoji: "🪙",
+          duration: 0.38,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.6,
+          accent: "#facc15",
+          glow: "rgba(250, 204, 21, 0.36)",
+          desc: "B5→E6の鉄板2音チャイム。ポイント獲得に。"
+        },
+        {
+          name: "explosion",
+          label: "どっかーん爆発",
+          category: "失敗",
+          emoji: "💣",
+          duration: 0.88,
+          volumeLabel: "大きめ (-2 dB)",
+          gain: 0.88,
+          accent: "#fb7185",
+          glow: "rgba(251, 113, 133, 0.4)",
+          desc: "重低音サブブーム＋ローパスノイズの大爆発。"
+        },
+        {
+          name: "levelup",
+          label: "レベルアップ",
+          category: "成功",
+          emoji: "⭐",
+          duration: 0.76,
+          volumeLabel: "標準 (-5 dB)",
+          gain: 0.64,
+          accent: "#34d399",
+          glow: "rgba(52, 211, 153, 0.36)",
+          desc: "駆け上がるチップチューン・アルペジオ。"
+        },
+        {
+          name: "alert",
+          label: "ピピッ警告",
+          category: "確定",
+          emoji: "🚨",
+          duration: 0.42,
+          volumeLabel: "大きめ (-3 dB)",
+          gain: 0.74,
+          accent: "#f97316",
+          glow: "rgba(249, 115, 22, 0.38)",
+          desc: "鋭い2連ビープ。ツッコミ・時間切れ・注目に。"
+        },
+        {
+          name: "sparkle",
+          label: "きらきら閃き",
+          category: "盛り上げ",
+          emoji: "✨",
+          duration: 0.62,
+          volumeLabel: "控えめ (-8 dB)",
+          gain: 0.52,
+          accent: "#a78bfa",
+          glow: "rgba(167, 139, 250, 0.38)",
+          desc: "高音ペンタトニックの魔法ベル。閃き・登場に。"
+        },
+        {
+          name: "boing",
+          label: "びよーんボケ",
+          category: "失敗",
+          emoji: "🌀",
+          duration: 0.5,
+          volumeLabel: "標準 (-6 dB)",
+          gain: 0.64,
+          accent: "#f472b6",
+          glow: "rgba(244, 114, 182, 0.36)",
+          desc: "バネのように揺れ上がるコミカルなボイン音。"
+        }
+      ];
+
+      const SE_BY_NAME = Object.fromEntries(SE_CATALOG.map((item) => [item.name, item]));
+      const CATEGORIES = ["すべて", "成功", "失敗", "欲張り", "確定", "盛り上げ", "アクション"];
+
+      /* 各SEごとの調整状態（初期は0半音・1.00倍） */
+      const tuningState = new Map(
+        SE_CATALOG.map((item) => [item.name, { semitones: 0, lengthScale: 1.0 }])
+      );
+
+      let selectedName = SE_CATALOG[0].name;
+      let activeCategory = "すべて";
+      let liveCtx = null;
+      let liveMaster = null;
+      let waveTimer = null;
+
+      /* =========================================================
+       * 2. 決定論的乱数＆Web Audio 合成エンジン
+       *    同じ名前・同じ設定ならリアルタイムもWAVも完全一致
+       * ========================================================= */
+      function hashString(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createSeededNoiseBuffer(ctx, seconds, seedKey) {
+        const sr = ctx.sampleRate;
+        const len = Math.max(1, Math.ceil(sr * seconds));
+        const buffer = ctx.createBuffer(1, len, sr);
+        const data = buffer.getChannelData(0);
+        const rng = mulberry32(hashString(seedKey));
+        for (let i = 0; i < len; i++) {
+          data[i] = rng() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      function connectWithPan(ctx, sourceNode, destNode, panValue) {
+        if (typeof ctx.createStereoPanner === "function" && panValue !== 0) {
+          const panner = ctx.createStereoPanner();
+          panner.pan.setValueAtTime(Math.max(-1, Math.min(1, panValue)), ctx.currentTime);
+          sourceNode.connect(panner);
+          panner.connect(destNode);
+        } else {
+          sourceNode.connect(destNode);
+        }
+      }
+
+      function scheduleTone(ctx, dest, opts) {
+        const {
+          type = "sine",
+          freqStart,
+          freqEnd = freqStart,
+          expFreq = true,
+          start,
+          dur,
+          gain = 0.3,
+          attack = 0.008,
+          pan = 0,
+          detune = 0
+        } = opts;
+
+        const safeDur = Math.max(0.015, dur);
+        const safeAtk = Math.min(attack, safeDur * 0.4);
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+
+        osc.type = type;
+        osc.detune.setValueAtTime(detune, start);
+        osc.frequency.setValueAtTime(Math.max(20, freqStart), start);
+
+        if (freqEnd !== freqStart) {
+          const targetF = Math.max(20, freqEnd);
+          if (expFreq) {
+            osc.frequency.exponentialRampToValueAtTime(targetF, start + safeDur);
+          } else {
+            osc.frequency.linearRampToValueAtTime(targetF, start + safeDur);
+          }
+        }
+
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(Math.max(0.0002, gain), start + safeAtk);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + safeDur);
+
+        osc.connect(env);
+        connectWithPan(ctx, env, dest, pan);
+
+        osc.start(start);
+        osc.stop(start + safeDur + 0.02);
+      }
+
+      function renderSoundByName(ctx, dest, name, opts, startTime) {
+        const def = SE_BY_NAME[name] || SE_CATALOG[0];
+        const pitchRate = Math.pow(2, (opts.semitones || 0) / 12);
+        const L = Math.max(0.5, Math.min(2.0, opts.lengthScale || 1.0));
+        const t0 = startTime;
+
+        const out = ctx.createGain();
+        out.gain.setValueAtTime(def.gain, t0);
+        out.connect(dest);
+
+        const p = (hz) => Math.max(24, Math.min(18000, hz * pitchRate));
+        const s = (sec) => sec * L;
+
+        switch (def.name) {
+          case "success": {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => {
+              const st = t0 + s(i * 0.078);
+              const d = s(i === 3 ? 0.3 : 0.14);
+              scheduleTone(ctx, out, { type: "triangle", freqStart: p(n), start: st, dur: d, gain: 0.42, pan: (i - 1.5) * 0.14 });
+              scheduleTone(ctx, out, { type: "square", freqStart: p(n), start: st, dur: d * 0.72, gain: 0.12, pan: (i - 1.5) * 0.14 });
+            });
+            scheduleTone(ctx, out, { type: "sine", freqStart: p(1567.98), start: t0 + s(0.24), dur: s(0.28), gain: 0.16 });
+            break;
+          }
+
+          case "fail": {
+            const notes = [293.66, 277.18, 261.63, 246.94];
+            notes.forEach((n, i) => {
+              const st = t0 + s(i * 0.125);
+              const isLast = i === 3;
+              const d = s(isLast ? 0.28 : 0.115);
+              const osc = ctx.createOscillator();
+              const filter = ctx.createBiquadFilter();
+              const env = ctx.createGain();
+
+              osc.type = "sawtooth";
+              osc.frequency.setValueAtTime(p(n), st);
+              if (isLast) {
+                osc.frequency.exponentialRampToValueAtTime(p(n * 0.82), st + d);
+              }
+              filter.type = "lowpass";
+              filter.frequency.setValueAtTime(p(1150), st);
+              filter.frequency.exponentialRampToValueAtTime(p(380), st + d);
+
+              env.gain.setValueAtTime(0.0001, st);
+              env.gain.linearRampToValueAtTime(0.42, st + Math.min(0.015, d * 0.2));
+              env.gain.exponentialRampToValueAtTime(0.0001, st + d);
+
+              osc.connect(filter);
+              filter.connect(env);
+              env.connect(out);
+              osc.start(st);
+              osc.stop(st + d + 0.02);
+            });
+            break;
+          }
+
+          case "greed": {
+            const seq = [
+              { f: 1174.66, at: 0.0, d: 0.12, pan: -0.25 },
+              { f: 1479.98, at: 0.07, d: 0.14, pan: 0.25 },
+              { f: 1760.0, at: 0.14, d: 0.16, pan: -0.2 },
+              { f: 2349.32, at: 0.22, d: 0.3, pan: 0.18 }
+            ];
+            seq.forEach((item) => {
+              scheduleTone(ctx, out, {
+                type: "square",
+                freqStart: p(item.f),
+                start: t0 + s(item.at),
+                dur: s(item.d),
+                gain: 0.2,
+                attack: 0.004,
+                pan: item.pan
+              });
+              scheduleTone(ctx, out, {
+                type: "sine",
+                freqStart: p(item.f * 1.5),
+                start: t0 + s(item.at),
+                dur: s(item.d * 0.9),
+                gain: 0.26,
+                attack: 0.003,
+                pan: -item.pan * 0.5
+              });
+            });
+            break;
+          }
+
+          case "confirm": {
+            scheduleTone(ctx, out, { type: "triangle", freqStart: p(880), start: t0, dur: s(0.075), gain: 0.42, attack: 0.003 });
+            scheduleTone(ctx, out, { type: "sine", freqStart: p(1318.5), start: t0 + s(0.055), dur: s(0.19), gain: 0.44, attack: 0.004 });
+            scheduleTone(ctx, out, { type: "triangle", freqStart: p(2637), start: t0 + s(0.055), dur: s(0.11), gain: 0.14, attack: 0.003 });
+            break;
+          }
+
+          case "applause": {
+            const rng = mulberry32(hashString("applause-claps-v1"));
+            const noiseBuf = createSeededNoiseBuffer(ctx, 0.12, "applause-noise-v1");
+            const clapCount = 24;
+            for (let i = 0; i < clapCount; i++) {
+              const progress = i / clapCount;
+              const offset = s(progress * 0.88 + rng() * 0.06);
+              const clapDur = Math.max(0.025, s(0.045 + rng() * 0.035));
+              const src = ctx.createBufferSource();
+              src.buffer = noiseBuf;
+
+              const bp = ctx.createBiquadFilter();
+              bp.type = "bandpass";
+              bp.frequency.setValueAtTime(p(1050 + rng() * 1250), t0 + offset);
+              bp.Q.setValueAtTime(1.4 + rng() * 1.5, t0 + offset);
+
+              const env = ctx.createGain();
+              const amp = (0.28 + rng() * 0.26) * (1 - progress * 0.42);
+              env.gain.setValueAtTime(0.0001, t0 + offset);
+              env.gain.linearRampToValueAtTime(amp, t0 + offset + 0.004);
+              env.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + clapDur);
+
+              src.connect(bp);
+              bp.connect(env);
+              connectWithPan(ctx, env, out, (rng() * 2 - 1) * 0.72);
+              src.start(t0 + offset);
+              src.stop(t0 + offset + clapDur + 0.01);
+            }
+            break;
+          }
+
+          case "jump": {
+            scheduleTone(ctx, out, {
+              type: "square",
+              freqStart: p(210),
+              freqEnd: p(760),
+              start: t0,
+              dur: s(0.24),
+              gain: 0.28,
+              attack: 0.005
+            });
+            scheduleTone(ctx, out, {
+              type: "triangle",
+              freqStart: p(420),
+              freqEnd: p(1140),
+              start: t0,
+              dur: s(0.22),
+              gain: 0.26,
+              attack: 0.005
+            });
+            break;
+          }
+
+          case "coin": {
+            scheduleTone(ctx, out, { type: "square", freqStart: p(987.77), start: t0, dur: s(0.085), gain: 0.24, attack: 0.003 });
+            scheduleTone(ctx, out, { type: "sine", freqStart: p(1975.53), start: t0, dur: s(0.08), gain: 0.16, attack: 0.003 });
+            scheduleTone(ctx, out, { type: "square", freqStart: p(1318.51), start: t0 + s(0.075), dur: s(0.29), gain: 0.24, attack: 0.003 });
+            scheduleTone(ctx, out, { type: "sine", freqStart: p(2637.02), start: t0 + s(0.075), dur: s(0.26), gain: 0.2, attack: 0.003 });
+            break;
+          }
+
+          case "explosion": {
+            const total = s(0.84);
+            const noiseBuf = createSeededNoiseBuffer(ctx, total + 0.08, "explosion-noise-v1");
+            const src = ctx.createBufferSource();
+            src.buffer = noiseBuf;
+
+            const lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(p(1900), t0);
+            lp.frequency.exponentialRampToValueAtTime(Math.max(60, p(110)), t0 + total);
+            lp.Q.setValueAtTime(1.2, t0);
+
+            const nEnv = ctx.createGain();
+            nEnv.gain.setValueAtTime(0.0001, t0);
+            nEnv.gain.linearRampToValueAtTime(0.75, t0 + 0.01);
+            nEnv.gain.exponentialRampToValueAtTime(0.0001, t0 + total);
+
+            src.connect(lp);
+            lp.connect(nEnv);
+            nEnv.connect(out);
+            src.start(t0);
+            src.stop(t0 + total + 0.03);
+
+            scheduleTone(ctx, out, {
+              type: "sine",
+              freqStart: p(145),
+              freqEnd: Math.max(24, p(28)),
+              start: t0,
+              dur: s(0.48),
+              gain: 0.72,
+              attack: 0.006
+            });
+            scheduleTone(ctx, out, {
+              type: "triangle",
+              freqStart: p(95),
+              freqEnd: Math.max(22, p(26)),
+              start: t0,
+              dur: s(0.32),
+              gain: 0.34,
+              attack: 0.005
+            });
+            break;
+          }
+
+          case "levelup": {
+            const arp = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1318.51];
+            arp.forEach((n, idx) => {
+              const st = t0 + s(idx * 0.068);
+              const last = idx === arp.length - 1;
+              const d = s(last ? 0.32 : 0.1);
+              scheduleTone(ctx, out, { type: "square", freqStart: p(n), start: st, dur: d, gain: 0.18, attack: 0.004, pan: (idx - 3) * 0.1 });
+              scheduleTone(ctx, out, { type: "triangle", freqStart: p(n * 2), start: st, dur: d * 0.85, gain: 0.15, attack: 0.004, pan: -(idx - 3) * 0.08 });
+            });
+            break;
+          }
+
+          case "alert": {
+            [0, 0.18].forEach((offset) => {
+              const st = t0 + s(offset);
+              const d = s(0.14);
+              scheduleTone(ctx, out, { type: "sawtooth", freqStart: p(960), freqEnd: p(920), start: st, dur: d, gain: 0.28, attack: 0.004 });
+              scheduleTone(ctx, out, { type: "square", freqStart: p(1440), start: st, dur: d * 0.85, gain: 0.16, attack: 0.004 });
+            });
+            break;
+          }
+
+          case "sparkle": {
+            const notes = [1046.5, 1318.51, 1567.98, 1975.53, 2349.32, 3135.96];
+            notes.forEach((n, idx) => {
+              const st = t0 + s(idx * 0.065);
+              scheduleTone(ctx, out, {
+                type: "sine",
+                freqStart: p(n),
+                start: st,
+                dur: s(0.24),
+                gain: 0.24,
+                attack: 0.005,
+                pan: (idx % 2 === 0 ? -0.35 : 0.35)
+              });
+            });
+            break;
+          }
+
+          case "boing": {
+            const total = s(0.48);
+            const osc = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            const env = ctx.createGain();
+
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(p(165), t0);
+            osc.frequency.exponentialRampToValueAtTime(p(520), t0 + total * 0.65);
+            osc.frequency.exponentialRampToValueAtTime(p(330), t0 + total);
+
+            lfo.type = "sine";
+            lfo.frequency.setValueAtTime(16 / L, t0);
+            lfoGain.gain.setValueAtTime(p(58), t0);
+            lfoGain.gain.exponentialRampToValueAtTime(4, t0 + total);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.linearRampToValueAtTime(0.55, t0 + 0.01);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + total);
+
+            osc.connect(env);
+            env.connect(out);
+
+            osc.start(t0);
+            lfo.start(t0);
+            osc.stop(t0 + total + 0.02);
+            lfo.stop(t0 + total + 0.02);
+            break;
+          }
+        }
+
+        return def.duration * L + 0.08;
+      }
+
+      /* =========================================================
+       * 3. リアルタイム再生 ＆ OfflineAudioContext WAV書き出し
+       * ========================================================= */
+      function ensureLiveAudio() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!liveCtx) {
+          liveCtx = new AudioCtx();
+          const comp = liveCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-6, liveCtx.currentTime);
+          comp.knee.setValueAtTime(12, liveCtx.currentTime);
+          comp.ratio.setValueAtTime(6, liveCtx.currentTime);
+          comp.attack.setValueAtTime(0.003, liveCtx.currentTime);
+          comp.release.setValueAtTime(0.15, liveCtx.currentTime);
+          comp.connect(liveCtx.destination);
+          liveMaster = comp;
+        }
+        if (liveCtx.state === "suspended") {
+          liveCtx.resume().catch(() => {});
+        }
+        return liveCtx;
+      }
+
+      function playSE(name) {
+        const def = SE_BY_NAME[name];
+        if (!def) return;
+        const opts = tuningState.get(name) || { semitones: 0, lengthScale: 1.0 };
+
+        flashPad(name);
+
+        try {
+          const ctx = ensureLiveAudio();
+          if (!ctx || !liveMaster) {
+            setStatus("このブラウザは Web Audio API に対応していません。");
+            return;
+          }
+          const now = ctx.currentTime + 0.008;
+          renderSoundByName(ctx, liveMaster, name, opts, now);
+          const actualSec = (def.duration * opts.lengthScale).toFixed(2);
+          setStatus(`▶ 再生中: ${def.label} (${def.name}) ／ ${formatPitchText(opts.semitones)} ／ ${actualSec}秒`);
+        } catch (err) {
+          setStatus("再生の初期化中にエラーが発生しました。もう一度タップしてください。");
+        }
+      }
+
+      async function renderToAudioBuffer(name, opts, sampleRate) {
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OfflineCtx) {
+          throw new Error("OfflineAudioContext not supported");
+        }
+        const def = SE_BY_NAME[name] || SE_CATALOG[0];
+        const totalSec = def.duration * (opts.lengthScale || 1.0) + 0.1;
+        const frameCount = Math.max(1, Math.ceil(sampleRate * totalSec));
+        const offlineCtx = new OfflineCtx(2, frameCount, sampleRate);
+
+        const comp = offlineCtx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-5, 0);
+        comp.ratio.setValueAtTime(5, 0);
+        comp.connect(offlineCtx.destination);
+
+        renderSoundByName(offlineCtx, comp, name, opts, 0.01);
+        return await offlineCtx.startRendering();
+      }
+
+      function encodeWav16Bit(audioBuffer) {
+        const numCh = audioBuffer.numberOfChannels;
+        const sampleRate = audioBuffer.sampleRate;
+        const numFrames = audioBuffer.length;
+        const bytesPerSample = 2;
+        const blockAlign = numCh * bytesPerSample;
+        const dataSize = numFrames * blockAlign;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, text) {
+          for (let i = 0; i < text.length; i++) {
+            view.setUint8(offset + i, text.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) {
+          channels.push(audioBuffer.getChannelData(c));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const sample = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return buffer;
+      }
+
+      async function exportSelectedWav() {
+        const exportBtn = document.getElementById("wavExport");
+        const def = SE_BY_NAME[selectedName];
+        const opts = tuningState.get(selectedName) || { semitones: 0, lengthScale: 1.0 };
+
+        exportBtn.disabled = true;
+        setStatus(`WAVを生成中: ${def.label} (${def.name})...`);
+
+        try {
+          const audioBuffer = await renderToAudioBuffer(selectedName, opts, 44100);
+          const wavBytes = encodeWav16Bit(audioBuffer);
+          const blob = new Blob([wavBytes], { type: "audio/wav" });
+
+          const pitchTag = opts.semitones === 0 ? "p0" : (opts.semitones > 0 ? `p+${opts.semitones}` : `p${opts.semitones}`);
+          const lenTag = `l${Math.round(opts.lengthScale * 100)}`;
+          const filename = `se_${def.name}_${pitchTag}_${lenTag}.wav`;
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+          const kb = (wavBytes.byteLength / 1024).toFixed(1);
+          window.__lastWavExport = {
+            name: def.name,
+            filename,
+            bytes: wavBytes.byteLength,
+            duration: audioBuffer.duration
+          };
+          setStatus(`⬇ WAV書き出し完了: ${filename}（${kb} KB ／ 端末内で生成）`);
+        } catch (err) {
+          setStatus("WAV書き出しに失敗しました（この環境は OfflineAudioContext 非対応の可能性があります）。");
+        } finally {
+          exportBtn.disabled = false;
+        }
+      }
+
+      /* =========================================================
+       * 4. 波形プレビュー描画
+       * ========================================================= */
+      function scheduleWavePreview() {
+        clearTimeout(waveTimer);
+        waveTimer = setTimeout(drawWavePreview, 45);
+      }
+
+      async function drawWavePreview() {
+        const canvas = document.getElementById("waveCanvas");
+        if (!canvas) return;
+        const ctx2d = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        const def = SE_BY_NAME[selectedName];
+        const opts = tuningState.get(selectedName) || { semitones: 0, lengthScale: 1.0 };
+
+        ctx2d.clearRect(0, 0, w, h);
+
+        /* グリッド背景 */
+        ctx2d.strokeStyle = "rgba(115, 127, 163, 0.2)";
+        ctx2d.lineWidth = 1;
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, h / 2);
+        ctx2d.lineTo(w, h / 2);
+        ctx2d.stroke();
+
+        try {
+          const buf = await renderToAudioBuffer(selectedName, opts, 22050);
+          const data = buf.getChannelData(0);
+          const bars = 96;
+          const step = Math.max(1, Math.floor(data.length / bars));
+          const barW = w / bars;
+
+          const grad = ctx2d.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, def.accent);
+          grad.addColorStop(1, "#38d9c0");
+          ctx2d.fillStyle = grad;
+
+          for (let i = 0; i < bars; i++) {
+            let peak = 0;
+            const start = i * step;
+            const end = Math.min(data.length, start + step);
+            for (let j = start; j < end; j++) {
+              const v = Math.abs(data[j]);
+              if (v > peak) peak = v;
+            }
+            const barH = Math.max(3, peak * (h - 16));
+            const x = i * barW + 1;
+            const y = (h - barH) / 2;
+            ctx2d.fillRect(x, y, Math.max(2, barW - 2), barH);
+          }
+
+          document.getElementById("waveInfo").textContent =
+            `${(def.duration * opts.lengthScale).toFixed(2)}秒 ／ 44.1kHz 16-bit WAV`;
+        } catch (_) {
+          /* オフライン描画非対応時は中央線のみ表示 */
+        }
+      }
+
+      /* =========================================================
+       * 5. UI描画 ＆ インタラクション
+       * ========================================================= */
+      const padElements = new Map();
+      const catalogRowElements = new Map();
+
+      function formatPitchText(semitones) {
+        const rate = Math.pow(2, semitones / 12).toFixed(2);
+        const sign = semitones > 0 ? `+${semitones}` : `${semitones}`;
+        return `${sign} 半音 (${rate}x)`;
+      }
+
+      function setStatus(msg) {
+        const el = document.getElementById("statusLine");
+        if (el) el.textContent = msg;
+      }
+
+      function flashPad(name) {
+        const pad = padElements.get(name);
+        if (!pad) return;
+        pad.classList.remove("is-playing");
+        void pad.offsetWidth;
+        pad.classList.add("is-playing");
+        clearTimeout(pad._flashTimer);
+        pad._flashTimer = setTimeout(() => pad.classList.remove("is-playing"), 190);
+      }
+
+      function buildFilterBar() {
+        const bar = document.getElementById("filterBar");
+        bar.innerHTML = "";
+        CATEGORIES.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-chip" + (cat === activeCategory ? " is-active" : "");
+          btn.textContent = cat;
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", cat === activeCategory ? "true" : "false");
+          btn.addEventListener("click", () => {
+            activeCategory = cat;
+            updateFilterUI();
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      function updateFilterUI() {
+        const chips = document.querySelectorAll(".filter-chip");
+        chips.forEach((chip) => {
+          const active = chip.textContent === activeCategory;
+          chip.classList.toggle("is-active", active);
+          chip.setAttribute("aria-selected", active ? "true" : "false");
+        });
+
+        SE_CATALOG.forEach((item) => {
+          const pad = padElements.get(item.name);
+          if (!pad) return;
+          const visible = activeCategory === "すべて" || item.category === activeCategory;
+          pad.classList.toggle("is-hidden", !visible);
+        });
+      }
+
+      function buildPads() {
+        const grid = document.getElementById("padGrid");
+        grid.innerHTML = "";
+        SE_CATALOG.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "se-pad";
+          btn.dataset.seName = item.name;
+          btn.style.setProperty("--pad-accent", item.accent);
+          btn.style.setProperty("--pad-glow", item.glow);
+          btn.setAttribute("aria-label", `${item.label}（${item.category}・${item.name}）を鳴らす`);
+
+          btn.innerHTML = `
+            <div class="pad-top">
+              <span class="pad-cat">${item.category}</span>
+              <span class="pad-led" aria-hidden="true"></span>
+            </div>
+            <div class="pad-main">
+              <span class="pad-emoji" aria-hidden="true">${item.emoji}</span>
+              <span class="pad-label">${item.label}</span>
+            </div>
+            <div class="pad-meta">
+              <span class="pad-id">${item.name}</span>
+              <span><span class="pad-tuned-dot">●調整 </span>${item.duration.toFixed(2)}s</span>
+            </div>
+          `;
+
+          btn.addEventListener("click", () => {
+            selectSE(item.name);
+            playSE(item.name);
+          });
+
+          padElements.set(item.name, btn);
+          grid.appendChild(btn);
+        });
+      }
+
+      function buildCatalog() {
+        const list = document.getElementById("catalogList");
+        list.innerHTML = "";
+
+        SE_CATALOG.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "catalog-row";
+          row.dataset.catalogSe = item.name;
+          row.innerHTML = `
+            <div class="cat-main-mobile">
+              <div class="cat-mobile-line1">
+                <span class="cat-id">${item.name}</span>
+                <span class="cat-jp">${item.emoji} ${item.label}</span>
+                <span class="cat-scene">${item.category}</span>
+              </div>
+              <div class="cat-mobile-line2">
+                <span class="cat-vol">音量: ${item.volumeLabel}</span>
+                <span class="cat-dur">長さ: ${item.duration.toFixed(2)}秒</span>
+              </div>
+              <div class="cat-desc">${item.desc}</div>
+            </div>
+            <button type="button" class="cat-play-btn" aria-label="${item.label}を試聴">▶ 試聴</button>
+          `;
+
+          const playBtn = row.querySelector(".cat-play-btn");
+          playBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectSE(item.name);
+            playSE(item.name);
+          });
+
+          row.addEventListener("click", () => {
+            selectSE(item.name);
+            playSE(item.name);
+          });
+
+          catalogRowElements.set(item.name, row);
+          list.appendChild(row);
+        });
+      }
+
+      function syncTunedBadges() {
+        SE_CATALOG.forEach((item) => {
+          const pad = padElements.get(item.name);
+          const t = tuningState.get(item.name);
+          if (!pad || !t) return;
+          const isTuned = t.semitones !== 0 || Math.abs(t.lengthScale - 1.0) > 0.001;
+          pad.classList.toggle("is-tuned", isTuned);
+        });
+      }
+
+      function selectSE(name) {
+        const def = SE_BY_NAME[name];
+        if (!def) return;
+        selectedName = name;
+
+        padElements.forEach((el, key) => el.classList.toggle("is-selected", key === name));
+        catalogRowElements.forEach((el, key) => el.classList.toggle("is-selected", key === name));
+
+        const opts = tuningState.get(name) || { semitones: 0, lengthScale: 1.0 };
+        const actualSec = (def.duration * opts.lengthScale).toFixed(2);
+
+        document.getElementById("selectedEmoji").textContent = def.emoji;
+        document.getElementById("selectedTitle").textContent = def.label;
+        document.getElementById("selectedCode").textContent = def.name;
+        document.getElementById("selectedDesc").textContent = def.desc;
+        document.getElementById("selectedScene").textContent = def.category;
+        document.getElementById("selectedVol").textContent = def.volumeLabel;
+        document.getElementById("selectedDur").textContent = `${actualSec}秒`;
+
+        document.getElementById("pitchSlider").value = String(opts.semitones);
+        document.getElementById("lengthSlider").value = String(opts.lengthScale);
+        document.getElementById("pitchValue").textContent = formatPitchText(opts.semitones);
+        document.getElementById("lengthValue").textContent = `${opts.lengthScale.toFixed(2)}x (${actualSec}秒)`;
+
+        syncTunedBadges();
+        scheduleWavePreview();
+      }
+
+      function bindControls() {
+        const pitchSlider = document.getElementById("pitchSlider");
+        const lengthSlider = document.getElementById("lengthSlider");
+        const previewBtn = document.getElementById("previewBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const wavExportBtn = document.getElementById("wavExport");
+
+        pitchSlider.addEventListener("input", () => {
+          const opts = tuningState.get(selectedName);
+          opts.semitones = parseInt(pitchSlider.value, 10) || 0;
+          document.getElementById("pitchValue").textContent = formatPitchText(opts.semitones);
+          syncTunedBadges();
+          scheduleWavePreview();
+        });
+
+        lengthSlider.addEventListener("input", () => {
+          const def = SE_BY_NAME[selectedName];
+          const opts = tuningState.get(selectedName);
+          opts.lengthScale = parseFloat(lengthSlider.value) || 1.0;
+          const actualSec = (def.duration * opts.lengthScale).toFixed(2);
+          document.getElementById("lengthValue").textContent = `${opts.lengthScale.toFixed(2)}x (${actualSec}秒)`;
+          document.getElementById("selectedDur").textContent = `${actualSec}秒`;
+          syncTunedBadges();
+          scheduleWavePreview();
+        });
+
+        previewBtn.addEventListener("click", () => {
+          playSE(selectedName);
+        });
+
+        resetBtn.addEventListener("click", () => {
+          tuningState.set(selectedName, { semitones: 0, lengthScale: 1.0 });
+          selectSE(selectedName);
+          playSE(selectedName);
+        });
+
+        wavExportBtn.addEventListener("click", () => {
+          exportSelectedWav();
+        });
+      }
+
+      /* =========================================================
+       * 6. 初期化 ＆ 検品用フラグ
+       * ========================================================= */
+      function init() {
+        buildFilterBar();
+        buildPads();
+        buildCatalog();
+        bindControls();
+        selectSE(selectedName);
+        window.__seReady = true;
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
