@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ラビィの司会盤</title>
+<style>
+  :root{
+    --bg:#171a26; --panel:#22263a; --panel2:#2a2f47; --ink:#f5efe2; --muted:#b9b3a4;
+    --brass:#d9a441; --brass-ink:#2a1d05; --line:#3a4060; --bad:#e07a6a; --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif}
+  body{padding:calc(10px + env(safe-area-inset-top)) 12px calc(64px + env(safe-area-inset-bottom));
+    max-width:560px;margin:0 auto}
+  /* Discord内: 右上の参加者小窓ゾーン（右約28%・上約13〜26%）を空ける */
+  body.discord{padding-top:27vh}
+  header{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding-right:32%}
+  header .mark{width:38px;height:38px;border-radius:50%;background:var(--brass);color:var(--brass-ink);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  header h1{font-size:20px;margin:0;white-space:nowrap}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin-bottom:12px}
+  button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:10px;padding:10px 14px;cursor:pointer;min-height:48px;touch-action:manipulation}
+  button:active{transform:scale(.97)}
+  button.primary{background:var(--brass);border-color:var(--brass);color:var(--brass-ink);font-weight:800}
+  button.wide{width:100%;font-size:26px;padding:12px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .iconBtn{font-size:22px}
+  .ic{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+  button.primary .ic,.seg button.on .ic{stroke:var(--brass-ink)}
+  .seGrid .ic{width:34px;height:34px}
+  header .mark .ic{width:26px;height:26px;stroke:var(--brass-ink)}
+  .corner .ic{width:20px;height:20px}
+  /* 参加者 */
+  #people{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .person{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;font-size:15px}
+  .person.picked{background:var(--brass);color:var(--brass-ink);border-color:var(--brass);font-weight:800}
+  .person .del{border:none;background:transparent;color:inherit;min-height:28px;width:28px;
+    padding:0;border-radius:50%;font-size:14px;opacity:.7}
+  #addRow{display:flex;gap:8px}
+  #addRow input{flex:1;min-width:0;font:inherit;background:var(--bg);color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  #addRow button{flex:none;font-size:20px}
+  #pickedName{font-size:26px;font-weight:800;text-align:center;min-height:38px;margin:12px 0 8px}
+  /* お題 */
+  .seg{display:flex;gap:6px;margin-bottom:10px}
+  .seg button{flex:1;font-size:22px;padding:8px 4px}
+  .seg button.on{background:var(--brass);border-color:var(--brass)}
+  #topic{font-size:19px;line-height:1.55;min-height:60px;display:flex;align-items:center;
+    background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+  /* タイマー */
+  #timerFace{font-size:52px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+  #timerBarWrap{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:10px 0 12px}
+  #timerBar{height:100%;width:100%;background:var(--brass);border-radius:99px;transition:width .2s linear}
+  #timerFace.done{color:var(--bad)}
+  /* 効果音 */
+  .seGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seGrid button{font-size:30px;padding:14px 4px}
+  /* クリップ印 */
+  #sessionClock{text-align:center;color:var(--muted);font-size:15px;margin-bottom:8px;
+    font-variant-numeric:tabular-nums}
+  #clips{list-style:none;margin:12px 0 0;padding:0}
+  #clips li{display:flex;gap:8px;align-items:baseline;padding:8px 2px;border-top:1px solid var(--line);font-size:14px}
+  #clips .t{font-variant-numeric:tabular-nums;color:var(--brass);font-weight:700;flex:none}
+  #clips .memo{flex:1}
+  #clips .del{border:none;background:transparent;color:var(--muted);min-height:32px;padding:4px 8px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:10px 0 2px}
+  #cardPreview{display:none;width:100%;border-radius:10px;margin-top:12px}
+  /* 隅の白字小アイコン（棚へ戻る／リンクコピー） */
+  .corner{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;
+    width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;font-size:19px;
+    color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.55);
+    display:flex;align-items:center;justify-content:center;text-decoration:none}
+  #backBtn{left:12px}
+  #linkBtn{right:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11C7.5 7 7 3.5 8.5 3c1.4-.5 2.6 3 3 6.5M15 11c1.5-4 2-7.5.5-8-1.4-.5-2.6 3-3 6.5"/><circle cx="12" cy="15.5" r="5.5"/><circle cx="10" cy="15" r=".9" fill="currentColor" stroke="none"/><circle cx="14" cy="15" r=".9" fill="currentColor" stroke="none"/></svg></div>
+  <h1>ラビィの司会盤</h1>
+</header>
+
+<section aria-label="指名ルーレット">
+  <div id="people"></div>
+  <div id="addRow">
+    <input id="newName" type="text" placeholder="名前" maxlength="20" enterkeyhint="done">
+    <button id="addBtn" aria-label="参加者を追加" title="追加">＋</button>
+  </div>
+  <div id="pickedName">—</div>
+  <button id="rouletteBtn" class="primary wide" aria-label="ルーレットで指名" title="ルーレットで指名"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"/></svg></button>
+</section>
+
+<section aria-label="お題カード">
+  <div class="seg" id="topicSeg">
+    <button data-cat="chat" class="on" aria-label="雑談のお題" title="雑談"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+    <button data-cat="game" aria-label="ゲームのお題" title="ゲーム"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 5 5c0 2-1.6 3.4-3.4 3L16 14H8l-2.6 2C3.6 16.4 2 15 2 13a5 5 0 0 1 5-5z"/><path d="M7.5 11v4M5.5 13h4"/><circle cx="16" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14" r="1" fill="currentColor" stroke="none"/></svg></button>
+    <button data-cat="work" aria-label="教室・会議のお題" title="教室・会議"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M2 21h20"/><path d="M10 21v-5h4v5"/></svg></button>
+  </div>
+  <div id="topic">—</div>
+  <button id="topicBtn" class="primary wide" aria-label="お題を引く" title="お題を引く"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 8l1.2 2.4L16 11l-2 1.9.5 2.8L12 14.4l-2.5 1.3L10 12.9 8 11l2.8-.6z"/></svg></button>
+</section>
+
+<section aria-label="タイマー">
+  <div id="timerFace">1:00</div>
+  <div id="timerBarWrap"><div id="timerBar"></div></div>
+  <div class="row" style="margin-bottom:8px">
+    <button data-sec="30">0:30</button>
+    <button data-sec="60">1:00</button>
+    <button data-sec="180">3:00</button>
+    <button data-sec="300">5:00</button>
+  </div>
+  <div class="row">
+    <button id="timerToggle" class="primary iconBtn" aria-label="タイマー開始・一時停止" title="開始／一時停止"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="timerReset" class="iconBtn" aria-label="タイマーをリセット" title="リセット">↺</button>
+  </div>
+</section>
+
+<section aria-label="効果音">
+  <div class="seGrid">
+    <button data-se="clap" aria-label="拍手" title="拍手"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l-2.5-5.5c-.4-1 .8-1.8 1.6-1.1L10 8V4.5c0-1.2 1.8-1.2 1.8 0V8l.7-3.2c.2-1.2 2-.9 1.8.3L13.6 9l1.2-2.6c.5-1.1 2.1-.5 1.7.7L14 14c-.7 3.4-2.6 6-6 6-3 0-5-2.2-5-5 0-1.6.7-2.6 2-3.4z"/></svg></button>
+    <button data-se="pinpon" aria-label="ピンポン" title="ピンポン"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></button>
+    <button data-se="bubu" aria-label="ブブー" title="ブブー"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button>
+    <button data-se="fanfare" aria-label="ファンファーレ" title="ファンファーレ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></button>
+    <button data-se="drum" aria-label="ドラムロール" title="ドラムロール"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M5 3l5 4M19 3l-5 4"/></svg></button>
+    <button data-se="chime" aria-label="チャイム" title="チャイム"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></button>
+  </div>
+</section>
+
+<section aria-label="名場面クリップ印">
+  <div id="sessionClock">0:00:00</div>
+  <button id="clipBtn" class="primary wide" aria-label="今の面白かった" title="今の面白かった！"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+  <ul id="clips"></ul>
+  <div class="row" style="margin-top:12px">
+    <button id="cardBtn" class="iconBtn" aria-label="今日の名場面カードを作る" title="名場面カード"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg></button>
+    <button id="copyClips" class="iconBtn" aria-label="クリップ印の一覧をコピー" title="一覧をコピー"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+    <button id="clearClips" class="iconBtn" aria-label="クリップ印を全部消す" title="全部消す"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+  </div>
+  <img id="cardPreview" alt="今日の名場面カード">
+</section>
+
+<a id="backBtn" class="corner" href="../../" aria-label="棚へ戻る" title="棚へ戻る"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></a>
+<button id="linkBtn" class="corner" aria-label="直行リンクをコピー" title="直行リンクをコピー"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg></button>
+
+<script>
+"use strict";
+const PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+const PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
+const COPY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+const LINK_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>';
+const $ = id => document.getElementById(id);
+if(new URLSearchParams(location.search).has("frame_id")) document.body.classList.add("discord");
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("shikai:"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("shikai:"+k, JSON.stringify(v)); }catch(e){} }
+};
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- 参加者とルーレット ---------- */
+let people = store.get("people", ["らびっと🐰","ラビィ","ジェミィ","クローディ","チャッピー"]);
+let picked = null, lastPicked = null, spinning = false;
+function renderPeople(){
+  const box = $("people"); box.innerHTML = "";
+  people.forEach((name, i) => {
+    const el = document.createElement("span");
+    el.className = "person" + (name === picked ? " picked" : "");
+    el.textContent = name;
+    const del = document.createElement("button");
+    del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", name + "を消す");
+    del.onclick = () => { people.splice(i,1); if(picked===name) picked=null; store.set("people",people); renderPeople(); };
+    el.appendChild(del); box.appendChild(el);
+  });
+  if(!people.length) box.innerHTML = '<span class="empty">＋</span>';
+}
+function addPerson(){
+  const v = $("newName").value.trim(); if(!v) return;
+  if(!people.includes(v)) people.push(v);
+  $("newName").value = ""; store.set("people", people); renderPeople();
+}
+$("addBtn").onclick = addPerson;
+$("newName").addEventListener("keydown", e => { if(e.key === "Enter") addPerson(); });
+$("rouletteBtn").onclick = () => {
+  if(spinning || !people.length) return;
+  spinning = true;
+  const pool = people.length > 1 ? people.filter(n => n !== lastPicked) : people.slice();
+  const winner = pool[Math.floor(Math.random() * pool.length)];
+  let step = 0; const total = 12 + Math.floor(Math.random() * 4);
+  const tick = () => {
+    picked = people[Math.floor(Math.random() * people.length)];
+    $("pickedName").textContent = picked;
+    renderPeople(); blip(660 + step * 30, .05, "square", .04);
+    step++;
+    if(step < total){ setTimeout(tick, 50 + step * step * 1.1); }
+    else{
+      picked = winner; lastPicked = winner; spinning = false;
+      $("pickedName").textContent = winner + "！";
+      renderPeople(); seFanfare(.5);
+    }
+  };
+  tick();
+};
+
+/* ---------- お題カード ---------- */
+const TOPICS = {
+  chat: ["最近「できた！」と思った小さなことは？","子どもの頃に夢中だった遊びは？","今のマイブームを30秒で布教してください","最近笑ったことは？","理想の休日の過ごし方は？","無人島に1つだけ持っていくなら？","最近買って良かったものは？","自分の意外な特技は？","今いちばん行きたい場所は？","最近の小さな失敗談をどうぞ"],
+  game: ["このゲーム、次にどこを直すと面白くなる？","今の場面、もう一度やるならどう動く？","敵キャラに名前と性格を付けるなら？","このステージに隠し要素を1つ置くなら？","負けた理由を一言で言うと？","勝った決め手はどこだった？","次に作るミニゲームのアイデアを1つ","このゲームのタイトルを付け直すなら？","一番声が出た場面はどこ？","初心者が最初につまずく所はどこだと思う？"],
+  work: ["今日いちばん進んだことは？","今つまずいていることを1つだけ","次にやることを1つだけ宣言してください","誰かに手伝ってほしいことは？","今日決めることを1つに絞ると？","前回の宿題、どうなった？","うまくいったやり方を1つ共有してください","やめてもいい作業はある？","今日の学びを一言で","次回までに試すことは？"]
+};
+let topicCat = "chat", lastTopic = "";
+$("topicSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  topicCat = b.dataset.cat;
+  document.querySelectorAll("#topicSeg button").forEach(x => x.classList.toggle("on", x === b));
+});
+$("topicBtn").onclick = () => {
+  const list = TOPICS[topicCat].filter(t => t !== lastTopic);
+  lastTopic = list[Math.floor(Math.random() * list.length)];
+  $("topic").textContent = lastTopic;
+  blip(880, .08, "sine", .06);
+};
+
+/* ---------- タイマー ---------- */
+let timerTotal = 60, timerLeft = 60, timerId = null, timerEndAt = 0;
+function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0"); }
+function renderTimer(){
+  $("timerFace").textContent = fmt(timerLeft);
+  $("timerFace").classList.toggle("done", timerLeft <= 0);
+  $("timerBar").style.width = (timerTotal ? Math.max(0, timerLeft/timerTotal*100) : 0) + "%";
+  $("timerToggle").innerHTML = timerId ? PAUSE_ICON : PLAY_ICON;
+}
+document.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => {
+  stopTimer(); timerTotal = timerLeft = Number(b.dataset.sec); renderTimer();
+});
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+$("timerToggle").onclick = () => {
+  if(timerId){ stopTimer(); renderTimer(); return; }
+  if(timerLeft <= 0) timerLeft = timerTotal;
+  timerEndAt = Date.now() + timerLeft * 1000;
+  timerId = setInterval(() => {
+    timerLeft = (timerEndAt - Date.now()) / 1000;
+    if(timerLeft <= 0){ timerLeft = 0; stopTimer(); seChime(); if(navigator.vibrate) navigator.vibrate([200,100,200]); }
+    renderTimer();
+  }, 100);
+  renderTimer();
+};
+$("timerReset").onclick = () => { stopTimer(); timerLeft = timerTotal; renderTimer(); };
+
+/* ---------- 効果音（その場で合成） ---------- */
+let audioCtx = null;
+function ctx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function blip(freq, dur, type, vol, when){
+  const ac = ctx(), t = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || .12, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+function noiseBurst(dur, vol, when, freq){
+  const ac = ctx(), t = ac.currentTime + (when || 0);
+  const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 1800; f.Q.value = .8;
+  const g = ac.createGain(); g.gain.value = vol;
+  src.connect(f).connect(g).connect(ac.destination); src.start(t);
+}
+function seClap(){ for(let i = 0; i < 14; i++) noiseBurst(.09, .25, Math.random() * .9, 1400 + Math.random() * 900); }
+function sePinpon(){ blip(784, .18, "sine", .16); blip(1047, .35, "sine", .16, .16); }
+function seBubu(){ blip(185, .35, "sawtooth", .10); blip(175, .45, "sawtooth", .10, .38); }
+function seFanfare(scale){
+  const s = scale || 1;
+  [523, 659, 784, 1047].forEach((f, i) => blip(f, .32 * s, "triangle", .16, i * .13 * s));
+  blip(1319, .6 * s, "triangle", .14, .55 * s);
+}
+function seDrum(){ for(let i = 0; i < 40; i++) noiseBurst(.05, .10 + i * .004, i * .045, 900); noiseBurst(.3, .3, 1.85, 700); }
+function seChime(){ blip(1047, .8, "sine", .14); blip(784, 1.1, "sine", .12, .35); }
+const SE = { clap: seClap, pinpon: sePinpon, bubu: seBubu, fanfare: () => seFanfare(1), drum: seDrum, chime: seChime };
+document.querySelectorAll("[data-se]").forEach(b => b.onclick = () => SE[b.dataset.se]());
+
+/* ---------- 名場面クリップ印 ---------- */
+const sessionStart = Date.now();
+let clips = store.get("clips", []);
+function fmtHMS(ms){
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+}
+setInterval(() => { $("sessionClock").textContent = fmtHMS(Date.now() - sessionStart); }, 500);
+function renderClips(){
+  const ul = $("clips"); ul.innerHTML = "";
+  if(!clips.length){ ul.innerHTML = '<li class="empty" style="border:none">☆</li>'; return; }
+  clips.forEach((c, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="t">' + c.at + '</span><span class="memo">' + escapeHtml(c.memo) + '</span>';
+    const del = document.createElement("button");
+    del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", "この印を消す");
+    del.onclick = () => { clips.splice(i,1); store.set("clips", clips); renderClips(); };
+    li.appendChild(del); ul.appendChild(li);
+  });
+}
+$("clipBtn").onclick = () => {
+  const parts = [];
+  if(picked) parts.push(picked);
+  if(lastTopic) parts.push(lastTopic);
+  clips.push({ at: fmtHMS(Date.now() - sessionStart), memo: parts.join(" / ") || "名場面" });
+  store.set("clips", clips); renderClips(); blip(1568, .15, "sine", .12);
+};
+$("copyClips").onclick = async () => {
+  const text = clips.map(c => c.at + " " + c.memo).join("\n") || "（クリップ印なし）";
+  try{ await navigator.clipboard.writeText(text); $("copyClips").textContent = "✓"; }
+  catch(e){ $("copyClips").textContent = "✕"; }
+  setTimeout(() => { $("copyClips").innerHTML = COPY_ICON; }, 1600);
+};
+$("clearClips").onclick = () => { clips = []; store.set("clips", clips); renderClips(); };
+
+/* ---------- 今日の名場面カード ---------- */
+function wrapText(g, text, x, y, maxW, lineH, maxLines){
+  const lines = []; let line = "";
+  for(const ch of Array.from(text)){
+    if(g.measureText(line + ch).width > maxW && line){ lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if(line) lines.push(line);
+  const shown = lines.slice(0, maxLines);
+  if(lines.length > maxLines) shown[maxLines - 1] += "…";
+  shown.forEach(l => { g.fillText(l, x, y); y += lineH; });
+  return y;
+}
+$("cardBtn").onclick = () => {
+  const W = 1080, H = 1350;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#171a26"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#d9a441"; g.lineWidth = 10; g.strokeRect(36, 36, W - 72, H - 72);
+  g.textAlign = "center";
+  g.fillStyle = "#f5efe2"; g.font = "800 84px sans-serif";
+  g.fillText("☆ 今日の名場面", W/2, 180);
+  const now = new Date();
+  g.fillStyle = "#b9b3a4"; g.font = "44px sans-serif";
+  g.fillText(now.getFullYear() + "/" + (now.getMonth()+1) + "/" + now.getDate(), W/2, 255);
+  g.font = "40px sans-serif";
+  wrapText(g, people.join("・"), W/2, 335, W - 200, 54, 2);
+  g.textAlign = "left";
+  let y = 500;
+  const shown = clips.slice(0, 6);
+  if(!shown.length){
+    g.fillStyle = "#f5efe2"; g.font = "48px sans-serif"; g.textAlign = "center";
+    g.fillText("まだ印がありません", W/2, y);
+  }
+  shown.forEach(c => {
+    g.fillStyle = "#d9a441"; g.font = "700 44px sans-serif";
+    g.fillText(c.at, 110, y);
+    g.fillStyle = "#f5efe2"; g.font = "42px sans-serif";
+    y = wrapText(g, c.memo, 330, y, W - 440, 56, 2) + 34;
+  });
+  if(clips.length > shown.length){
+    g.fillStyle = "#b9b3a4"; g.font = "40px sans-serif"; g.textAlign = "center";
+    g.fillText("ほか " + (clips.length - shown.length) + " 件", W/2, y + 10);
+  }
+  g.fillStyle = "#d9a441"; g.font = "700 44px sans-serif"; g.textAlign = "center";
+  g.fillText("ラビィの司会盤", W/2, H - 110);
+  cv.toBlob(async blob => {
+    const url = URL.createObjectURL(blob);
+    const img = $("cardPreview"); img.src = url; img.style.display = "block";
+    const file = new File([blob], "meibamen-card.png", { type: "image/png" });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      try{ await navigator.share({ files: [file], title: "今日の名場面" }); return; }catch(e){ /* 共有をやめたら保存へ */ }
+    }
+    const a = document.createElement("a"); a.href = url; a.download = "meibamen-card.png"; a.click();
+  }, "image/png");
+};
+
+/* ---------- 直行リンクコピー ---------- */
+$("linkBtn").onclick = async () => {
+  const url = "https://discord.com/activities/1586448517436809339?custom_id=shikai-ban";
+  try{ await navigator.clipboard.writeText(url); $("linkBtn").textContent = "✓"; }
+  catch(e){ $("linkBtn").textContent = "✕"; }
+  setTimeout(() => { $("linkBtn").innerHTML = LINK_ICON; }, 1600);
+};
+
+renderPeople(); renderTimer(); renderClips();
+</script>
+</body>
+</html>
