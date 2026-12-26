@@ -3,10 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>ギリギリうさぎ（夜のゲーム工房 第2回）</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#20301c;font-family:sans-serif}
-canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tap{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;z-index:5}
 #bar{position:fixed;left:0;right:0;bottom:4px;color:rgba(255,233,189,.85);font-size:11px;font-weight:700;text-align:center;pointer-events:none;white-space:nowrap}
 #participants{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;color:#fff;background:#5865F2;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;display:none;pointer-events:none;white-space:nowrap}</style></head>
-<body><canvas id="cv" width="960" height="600"></canvas><div id="bar">タップでジャンプ！耳ぴくっが跳び時</div>
+<body><canvas id="cv" width="960" height="600"></canvas><button id="tap" type="button" aria-label="タップでスタート／ジャンプ"></button><div id="bar">タップでジャンプ！耳ぴくっが跳び時</div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
@@ -60,6 +61,8 @@ function update(dt){t+=dt;if(msgT>0){msgT-=dt;bannerT+=dt;}
   if(netY>=catchY&&jumpT<0)caught();
 }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function fitFont(text,base,maxW){let size=base;ctx.font='bold '+size+'px sans-serif';
+  const w=ctx.measureText(text).width;if(w>maxW){size=Math.max(16,Math.floor(base*maxW/w));ctx.font='bold '+size+'px sans-serif';}return size;}
 function star(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();
   for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;
     ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rad,y+Math.sin(a)*rad);}ctx.closePath();ctx.fill();}
@@ -149,7 +152,7 @@ function draw(){
   // 倍率パネル（上がるほど大きく・赤く・脈打つ）
   const pulse=m>=4.2?1+Math.sin(t*14)*0.07:(m>=3.5?1+Math.sin(t*9)*0.04:1);
   const narrow=Wl<800,mpw=narrow?320:254,mph=narrow?116:96;
-  const mpx=narrow?CX-mpw/2:Wl-mpw-16,mpy=narrow?88:10,mcx=mpx+mpw/2,mcy=mpy+mph/2;
+  const mpx=narrow?16:Wl-mpw-16,mpy=narrow?92:10,mcx=mpx+mpw/2,mcy=mpy+mph/2;
   ctx.save();ctx.translate(mcx,mcy);ctx.scale(pulse,pulse);ctx.translate(-mcx,-mcy);
   ctx.fillStyle=m>=4.2?'#ff5a4d':(m>=3.5?'#e8890c':'rgba(0,0,0,.6)');rr(mpx,mpy,mpw,mph,18);ctx.fill();
   if(m>=4.2){ctx.strokeStyle='#ffcf3f';ctx.lineWidth=5;rr(mpx,mpy,mpw,mph,18);ctx.stroke();}
@@ -159,10 +162,10 @@ function draw(){
   ctx.fillText(m>=4.2?'PERFECTゾーン！':'倍率アップ中…',mcx,mpy+(narrow?104:86));
   ctx.textAlign='left';ctx.restore();
   // HUD
-  ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,narrow?Wl-32:420,64,16);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,narrow?Wl*0.66:420,64,16);ctx.fill();
   ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
   ctx.fillText('合計 '+total+'点',34,56);
-  ctx.textAlign='right';ctx.fillText(round+' / 5回目',(narrow?Wl-16:436)-18,56);ctx.textAlign='left';
+  ctx.textAlign='right';ctx.fillText(round+' / 5回目',(narrow?16+Wl*0.66:436)-18,56);ctx.textAlign='left';
   // 大バナー（PERFECT・つかまった等）
   if(msgT>0){const pop=msgKind==='perfect'||msgKind==='caught'?Math.min(1,bannerT*5):1;
     const scale=0.6+0.4*(1-Math.pow(1-pop,3))+(msgKind==='perfect'?Math.sin(t*12)*0.02:0);
@@ -179,22 +182,26 @@ function draw(){
   ctx.fillText('タップで跳ぶ！',CX,Hl-55);ctx.textAlign='left';
   ctx.restore();
   if(state==='title'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
-    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';ctx.font='bold '+(narrow?66:76)+'px sans-serif';
-    ctx.fillText('ギリギリうさぎ',CX,Hl*0.20);
-    ctx.fillStyle='#fff';ctx.font='bold '+(narrow?30:32)+'px sans-serif';
+    // Discord参加者小窓が右上に来る前提で、タイトル一式を下げて幅に収める（2026-12-27実機指摘）
+    const ty=narrow?Hl*0.34:Hl*0.20,tw=Wl*0.88;
+    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('ギリギリうさぎ',narrow?60:76,tw);
+    ctx.fillText('ギリギリうさぎ',CX,ty);
+    ctx.fillStyle='#fff';
     const lines=narrow?['網が迫るほど点が増える。','ギリギリで跳んで逃げろ！']:['網が迫るほど点が増える。ギリギリで跳んで逃げろ！'];
-    lines.forEach((L,i)=>ctx.fillText(L,CX,Hl*0.20+72+i*46));
-    ctx.font='bold '+(narrow?27:28)+'px sans-serif';ctx.fillStyle='#ffcf3f';
+    lines.forEach((L,i)=>{fitFont(L,narrow?30:32,tw);ctx.fillText(L,CX,ty+64+i*46);});
+    ctx.fillStyle='#ffcf3f';
     const lines2=narrow?['×4.2以上で跳ぶと PERFECT！','欲張ると捕まって0点']:['×4.2以上で跳ぶと PERFECT！　欲張ると捕まって0点'];
-    lines2.forEach((L,i)=>ctx.fillText(L,CX,Hl*0.20+72+lines.length*46+22+i*44));
-    ctx.fillStyle='#fff';ctx.fillText('耳がぴくっとしたら跳び時の合図だよ',CX,Hl*0.20+72+lines.length*46+22+lines2.length*44+26);
-    ctx.fillStyle='#7ec850';rr(CX-170,Hl*0.68,340,84,20);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 40px sans-serif';ctx.fillText('タップでスタート',CX,Hl*0.68+56);
+    lines2.forEach((L,i)=>{fitFont(L,narrow?27:28,tw);ctx.fillText(L,CX,ty+64+lines.length*46+20+i*44);});
+    ctx.fillStyle='#fff';fitFont('耳がぴくっとしたら跳び時の合図だよ',narrow?27:28,tw);
+    ctx.fillText('耳がぴくっとしたら跳び時の合図だよ',CX,ty+64+lines.length*46+20+lines2.length*44+24);
+    const bw=Math.min(340,Wl*0.8);
+    ctx.fillStyle='#7ec850';rr(CX-bw/2,Hl*0.72,bw,84,20);ctx.fill();
+    ctx.fillStyle='#fff';fitFont('タップでスタート',40,bw-32);ctx.fillText('タップでスタート',CX,Hl*0.72+56);
     ctx.textAlign='left';}
   if(state==='end'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
-    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';ctx.font='bold 56px sans-serif';
+    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('けっか発表！',56,Wl*0.88);
     ctx.fillText('けっか発表！',CX,Hl*0.14);
-    ctx.fillStyle='#ffcf3f';ctx.font='bold 84px sans-serif';
+    ctx.fillStyle='#ffcf3f';fitFont('合計 '+total+'点',84,Wl*0.88);
     ctx.fillText('合計 '+total+'点',CX,Hl*0.14+96);
     ctx.font='bold 30px sans-serif';
     results.forEach((r,i)=>{const y=Hl*0.14+168+i*50;
@@ -209,8 +216,17 @@ function draw(){
 }
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
-addEventListener('pointerdown',(e)=>{if(e.target&&e.target.tagName==='A')return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}
-  if(state!=='play')startGame();else jump();});
+// 入力: Discord内WebViewでも確実に効くよう touchstart/pointerdown/click 全部で受ける（2026-12-27実機指摘「スタートできない」）
+// 同じタップで複数イベントが来るため、直近350ms以内の重複は捨てる（開始直後の誤ジャンプ防止）
+let lastTapAt=0;
+function handleTap(e){if(e&&e.target&&e.target.tagName==='A')return;
+  if(e&&e.cancelable)e.preventDefault();
+  const now=performance.now();if(now-lastTapAt<350)return;lastTapAt=now;
+  try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(err){}
+  if(state!=='play')startGame();else jump();}
+const tapBtn=document.getElementById('tap');
+['touchstart','pointerdown','click'].forEach(ev=>tapBtn.addEventListener(ev,handleTap,{passive:false}));
+['touchstart','pointerdown'].forEach(ev=>addEventListener(ev,handleTap,{passive:false}));
 if(DEMO)setTimeout(startGame,600);
 if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
