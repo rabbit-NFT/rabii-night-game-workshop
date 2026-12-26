@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ギリギリうさぎ Discordアクティビティ試作</title>
+<style>body{margin:0;background:#20301c;display:flex;flex-direction:column;align-items:center;font-family:sans-serif}
+canvas{width:min(100vw,960px);height:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bar{color:#ffe9bd;font-weight:700;padding:8px;text-align:center}</style></head>
+<body><canvas id="cv" width="960" height="600"></canvas><div id="participants" style="color:#fff;background:#5865F2;font-weight:700;padding:6px 14px;border-radius:999px;margin:6px;display:none"></div><div id="bar">タップ1回でジャンプ！網が近いほど倍率アップ／耳がぴくっとしたら跳び時！</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
+let state='title',round=1,total=0,t=0,last=performance.now(),msg='',msgT=0,msgKind='',results=[];
+let netY=-160,speed=150,feint=false,feintDone=false,jumpT=-1,caughtT=0,roundPause=0;
+let particles=[],floaters=[],shake=0,bannerT=0,earSignalShown=false;
+const DEMO_JUMP_AT=[2.0,4.5,99,3.0,4.7]; // 早跳び低得点→PERFECT→欲張って捕まる→フェイント後成功→高倍率PERFECT
+function mult(){const prox=Math.max(0,Math.min(1,(netY+40)/430));return 1+prox*4;}
+function resetRound(){netY=-160;speed=140+round*35;feint=(round===4);feintDone=false;jumpT=-1;caughtT=0;earSignalShown=false;}
+function startGame(){state='play';round=1;total=0;results=[];particles=[];floaters=[];resetRound();say('網が来る！ギリギリで跳べ！','info');}
+function say(s,kind){msg=s;msgKind=kind||'info';msgT=kind==='perfect'||kind==='caught'?1.9:1.6;bannerT=0;}
+function burst(x,y,n,colors){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=90+Math.random()*260;
+  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-140,life:.9+Math.random()*.5,age:0,
+  c:colors[i%colors.length],r:4+Math.random()*7,star:Math.random()<.5});}}
+let AC=null;
+function beep(freqs){try{if(!AC)return;freqs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime+i*.09);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.09+.22);
+  o.connect(g).connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.25);});}catch(e){}}
+function jump(){if(state!=='play'||jumpT>=0||caughtT>0||roundPause>0)return;
+  jumpT=0;const m=mult(),pts=Math.round(100*m),perfect=m>=4.2;total+=pts;
+  results.push({round,mult:+m.toFixed(2),pts,kind:perfect?'PERFECT':'逃げた'});
+  floaters.push({x:480,y:330,text:'+'+pts+'点',age:0,c:perfect?'#ffcf3f':'#ffffff'});
+  if(perfect){say('PERFECT！ ×'+m.toFixed(1),'perfect');burst(480,360,46,['#ffcf3f','#ff5a4d','#7ee787','#6ecbff','#ff9ec4']);beep([880,1175,1568]);}
+  else{say('逃げた！ ×'+m.toFixed(1),'good');burst(480,400,14,['#ffffff','#ffe9bd']);beep([660,880]);}}
+function caught(){caughtT=0.001;shake=14;results.push({round,mult:+mult().toFixed(2),pts:0,kind:'つかまった'});
+  say('つかまった！ 0点','caught');beep([392,330,262]);}
+function nextRound(){if(round>=5){state='end';}else{round++;resetRound();say(round===4?'4回目…網の動きに注意！':'網が来る！','info');}}
+function update(dt){t+=dt;if(msgT>0){msgT-=dt;bannerT+=dt;}
+  if(shake>0)shake=Math.max(0,shake-dt*26);
+  particles=particles.filter(p=>(p.age+=dt)<p.life).map(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p;});
+  floaters=floaters.filter(f=>(f.age+=dt)<1.2).map(f=>{f.y-=55*dt;return f;});
+  if(state!=='play')return;
+  if(roundPause>0){roundPause-=dt;if(roundPause<=0)nextRound();return;}
+  if(jumpT>=0){jumpT+=dt;if(jumpT>0.9){jumpT=-1;roundPause=0.7;}return;}
+  if(caughtT>0){caughtT+=dt;if(caughtT>1.5){caughtT=0;roundPause=0.4;}return;}
+  let v=speed;
+  if(feint&&!feintDone&&netY>120){v=0;feintDone='wait';say('…止まった！？','info');setTimeout(()=>{feintDone=true;},650);}
+  if(feintDone==='wait')v=0;
+  netY+=v*dt;
+  if(!earSignalShown&&mult()>=3.6){earSignalShown=true;}
+  if(DEMO&&mult()>=DEMO_JUMP_AT[round-1])jump();
+  if(netY>=392&&jumpT<0)caught();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function star(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;
+    ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rad,y+Math.sin(a)*rad);}ctx.closePath();ctx.fill();}
+function drawRabbit(ux,uy){
+  const m=mult(),danger=state==='play'&&jumpT<0&&caughtT===0&&m>=3.6;
+  // 耳ぴく合図: 倍率3.6以上で耳が小刻みにぴくぴく（跳び時の合図）
+  const twitch=danger?Math.sin(t*26)*0.22*(m>=4.2?1.5:1):0;
+  const squash=caughtT>0?1+Math.sin(Math.min(1,caughtT*3)*Math.PI)*0.12:1;
+  ctx.save();ctx.translate(ux,uy);ctx.scale(squash,2-squash>0?1/Math.sqrt(squash):1);ctx.translate(-ux,-uy);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ux,uy,62,46,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(ux-44,uy-40,36,0,7);ctx.fill();
+  [[-58,-0.15],[-30,0.15]].forEach(([dx,base],i)=>{
+    ctx.save();ctx.translate(ux+dx,uy-68);ctx.rotate(base+(i?twitch:-twitch));
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-34,12,40,0,0,7);ctx.fill();
+    ctx.fillStyle='#ffb7c9';ctx.beginPath();ctx.ellipse(0,-30,5,26,0,0,7);ctx.fill();ctx.restore();});
+  if(caughtT>0){ // 顔芸: ×目・あんぐり口・汗・ぐるぐる星
+    ctx.strokeStyle='#222';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(ux-64,uy-54);ctx.lineTo(ux-44,uy-34);ctx.moveTo(ux-44,uy-54);ctx.lineTo(ux-64,uy-34);ctx.stroke();
+    ctx.fillStyle='#7a2b2b';ctx.beginPath();ctx.ellipse(ux-58,uy-14,10,13,0,0,7);ctx.fill();
+    ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(ux-58,uy-7,6,5,0,0,7);ctx.fill();
+    ctx.fillStyle='#6ecbff';
+    [[-88,-58],[ -6,-70]].forEach(([dx,dy],i)=>{const bob=Math.sin(t*10+i*2)*4;
+      ctx.beginPath();ctx.ellipse(ux+dx,uy+dy+bob,6,10,0.4,0,7);ctx.fill();});
+    for(let i=0;i<3;i++){const a=t*4+i*2.1;star(ux-44+Math.cos(a)*52,uy-96+Math.sin(a)*14,11,'#ffcf3f');}
+  }else{
+    const wide=danger?8:6;
+    ctx.fillStyle='#222';ctx.beginPath();ctx.arc(ux-54,uy-44,wide,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ux-56,uy-47,2.4,0,7);ctx.fill();
+    ctx.strokeStyle='#c96';ctx.lineWidth=3;ctx.beginPath();
+    if(danger){ctx.arc(ux-62,uy-18,6,0,7);}else{ctx.arc(ux-60,uy-24,7,0.2,2.6);}ctx.stroke();
+  }
+  ctx.fillStyle='rgba(255,150,180,.55)';ctx.beginPath();ctx.ellipse(ux-30,uy-22,10,6,0,0,7);ctx.fill();
+  ctx.restore();
+}
+function drawEarBubble(ux,uy){ // 網より前面に出す
+  ctx.fillStyle='#fff';rr(ux+70,uy-190,150,46,14);ctx.fill();
+  ctx.beginPath();ctx.moveTo(ux+86,uy-144);ctx.lineTo(ux+40,uy-118);ctx.lineTo(ux+116,uy-144);ctx.fill();
+  ctx.fillStyle='#e5484d';ctx.font='bold 27px sans-serif';ctx.textAlign='center';
+  ctx.fillText('耳ぴくっ！',ux+145,uy-158);ctx.textAlign='left';}
+function drawCaughtFace(ux,uy){ // 網の上から顔芸を重ねて見せる
+  ctx.strokeStyle='#222';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(ux-66,uy-56);ctx.lineTo(ux-42,uy-32);ctx.moveTo(ux-42,uy-56);ctx.lineTo(ux-66,uy-32);ctx.stroke();
+  ctx.fillStyle='#7a2b2b';ctx.beginPath();ctx.ellipse(ux-58,uy-12,11,14,0,0,7);ctx.fill();
+  ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(ux-58,uy-4,7,5,0,0,7);ctx.fill();
+  ctx.fillStyle='#6ecbff';
+  [[-92,-62],[-2,-76]].forEach(([dx,dy],i)=>{const bob=Math.sin(t*10+i*2)*4;
+    ctx.beginPath();ctx.ellipse(ux+dx,uy+dy+bob,7,11,0.4,0,7);ctx.fill();});
+  for(let i=0;i<3;i++){const a=t*4+i*2.1;star(ux-44+Math.cos(a)*56,uy-102+Math.sin(a)*15,13,'#ffcf3f');}}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const g=ctx.createLinearGradient(0,0,0,600);g.addColorStop(0,'#aee3ff');g.addColorStop(0.55,'#d8f5c8');g.addColorStop(1,'#7ec850');
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,1000,640);
+  ctx.fillStyle='#fff';[[150,80],[760,60]].forEach(([x,y])=>{ctx.beginPath();ctx.ellipse(x,y,70,30,0,0,7);ctx.ellipse(x+50,y+8,52,24,0,0,7);ctx.fill();});
+  ctx.fillStyle='#5da83c';ctx.fillRect(-20,500,1000,120);
+  for(let i=0;i<26;i++){ctx.fillStyle=i%2?'#ffd94d':'#ff9ec4';ctx.beginPath();ctx.arc((i*149)%960,520+(i*37)%60,6,0,7);ctx.fill();}
+  const hop=jumpT>=0?Math.sin(Math.min(1,jumpT/0.9)*Math.PI)*230:0;
+  const ux=480+(jumpT>=0?jumpT*330:0),uy=452-hop;
+  drawRabbit(ux,uy);
+  // 網（上から）
+  const nx=480,ny=netY;
+  ctx.strokeStyle='#8a5a2b';ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(nx+90,ny-190);ctx.lineTo(nx+30,ny-40);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(nx,ny,150,86,0,0,7);ctx.fill();
+  ctx.strokeStyle='#8a5a2b';ctx.lineWidth=10;ctx.beginPath();ctx.ellipse(nx,ny,150,86,0,0,7);ctx.stroke();
+  ctx.strokeStyle='rgba(120,120,120,.7)';ctx.lineWidth=3;
+  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(nx+i*42,ny-80);ctx.lineTo(nx+i*42,ny+80);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(nx-145,ny+i*24);ctx.lineTo(nx+145,ny+i*24);ctx.stroke();}
+  if(caughtT>0)drawCaughtFace(ux,uy);
+  if(state==='play'&&jumpT<0&&caughtT===0&&mult()>=3.6)drawEarBubble(ux,uy);
+  // 危険ビネット（倍率が上がるほど赤く脈打つ）
+  const m=mult();
+  if(state==='play'&&jumpT<0&&caughtT===0&&m>=3.2){
+    const a=(m-3.2)/1.8*(0.16+0.10*Math.sin(t*10));
+    const vg=ctx.createRadialGradient(480,300,300,480,300,620);
+    vg.addColorStop(0,'rgba(255,40,40,0)');vg.addColorStop(1,'rgba(255,40,40,'+Math.max(0,a).toFixed(3)+')');
+    ctx.fillStyle=vg;ctx.fillRect(0,0,960,600);}
+  // パーティクル・浮き文字
+  particles.forEach(p=>{ctx.globalAlpha=1-p.age/p.life;
+    if(p.star)star(p.x,p.y,p.r*1.7,p.c);else{ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}});
+  ctx.globalAlpha=1;
+  floaters.forEach(f=>{ctx.globalAlpha=1-f.age/1.2;ctx.font='bold 52px sans-serif';ctx.textAlign='center';
+    ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=9;ctx.strokeText(f.text,f.x,f.y);
+    ctx.fillStyle=f.c;ctx.fillText(f.text,f.x,f.y);ctx.textAlign='left';});
+  ctx.globalAlpha=1;
+  // 倍率パネル（上がるほど大きく・赤く・脈打つ）
+  const pulse=m>=4.2?1+Math.sin(t*14)*0.07:(m>=3.5?1+Math.sin(t*9)*0.04:1);
+  ctx.save();ctx.translate(822,58);ctx.scale(pulse,pulse);ctx.translate(-822,-58);
+  ctx.fillStyle=m>=4.2?'#ff5a4d':(m>=3.5?'#e8890c':'rgba(0,0,0,.6)');rr(690,10,254,96,18);ctx.fill();
+  if(m>=4.2){ctx.strokeStyle='#ffcf3f';ctx.lineWidth=5;rr(690,10,254,96,18);ctx.stroke();}
+  ctx.fillStyle='#fff';ctx.textAlign='center';
+  ctx.font='bold 56px sans-serif';ctx.fillText('×'+m.toFixed(1),817,66);
+  ctx.font='bold 24px sans-serif';
+  ctx.fillText(m>=4.2?'PERFECTゾーン！':'倍率アップ中…',817,96);
+  ctx.textAlign='left';ctx.restore();
+  // HUD
+  ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,420,64,16);ctx.fill();
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
+  ctx.fillText('合計 '+total+'点',34,56);ctx.fillText(round+' / 5回目',260,56);
+  // 大バナー（PERFECT・つかまった等）
+  if(msgT>0){const pop=msgKind==='perfect'||msgKind==='caught'?Math.min(1,bannerT*5):1;
+    const scale=0.6+0.4*(1-Math.pow(1-pop,3))+(msgKind==='perfect'?Math.sin(t*12)*0.02:0);
+    ctx.save();ctx.translate(480,168);ctx.scale(scale,scale);
+    ctx.font='bold '+(msgKind==='info'?46:72)+'px sans-serif';ctx.textAlign='center';
+    ctx.strokeStyle=msgKind==='caught'?'rgba(120,0,0,.85)':'rgba(0,0,0,.65)';ctx.lineWidth=12;
+    ctx.strokeText(msg,0,0);
+    ctx.fillStyle=msgKind==='perfect'?'#ffcf3f':(msgKind==='caught'?'#ff6b5e':'#fff');
+    ctx.fillText(msg,0,0);ctx.textAlign='left';ctx.restore();}
+  ctx.fillStyle='rgba(0,0,0,.45)';rr(330,522,300,60,16);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
+  ctx.fillText('タップで跳ぶ！',480,563);ctx.textAlign='left';
+  ctx.restore();
+  if(state==='title'){ctx.fillStyle='rgba(16,32,16,.96)';ctx.fillRect(0,0,960,600);
+    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';ctx.font='bold 76px sans-serif';
+    ctx.fillText('ギリギリうさぎ',480,180);
+    ctx.fillStyle='#fff';ctx.font='bold 32px sans-serif';
+    ctx.fillText('網が迫るほど点が増える。ギリギリで跳んで逃げろ！',480,248);
+    ctx.font='bold 28px sans-serif';ctx.fillStyle='#ffcf3f';
+    ctx.fillText('×4.2以上で跳ぶと PERFECT！　欲張ると捕まって0点',480,302);
+    ctx.fillStyle='#fff';ctx.fillText('耳がぴくっとしたら跳び時の合図だよ',480,350);
+    ctx.fillStyle='#7ec850';rr(330,404,300,76,20);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.fillText('タップでスタート',480,455);
+    ctx.textAlign='left';}
+  if(state==='end'){ctx.fillStyle='rgba(16,32,16,.96)';ctx.fillRect(0,0,960,600);
+    ctx.textAlign='center';ctx.fillStyle='#ffe9bd';ctx.font='bold 56px sans-serif';
+    ctx.fillText('けっか発表！',480,96);
+    ctx.fillStyle='#ffcf3f';ctx.font='bold 84px sans-serif';
+    ctx.fillText('合計 '+total+'点',480,186);
+    ctx.font='bold 30px sans-serif';
+    results.forEach((r,i)=>{const y=240+i*44;
+      ctx.fillStyle=r.kind==='PERFECT'?'#ffcf3f':(r.kind==='つかまった'?'#ff8a7a':'#fff');
+      ctx.fillText(r.round+'回目　×'+r.mult.toFixed(1)+'　'+r.kind+'　'+r.pts+'点',480,y);});
+    const perfects=results.filter(r=>r.kind==='PERFECT').length;
+    ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
+    ctx.fillText(perfects>=2?'ギリギリ名人！すごい！':(total>=1000?'なかなかの度胸！':'次はもっと待ってみよう！'),480,478);
+    ctx.fillStyle='#7ec850';rr(350,502,260,68,20);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.fillText('もう一度',480,547);
+    ctx.textAlign='left';}
+}
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+cv.addEventListener('pointerdown',()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}
+  if(state!=='play')startGame();else jump();});
+if(DEMO)setTimeout(startGame,600);
+if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
+  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='actual-play.webm';a.textContent='録画をダウンロード';
+    document.getElementById('bar').appendChild(a);window.__recordDone=true;window.__recordSize=blob.size;
+    document.title='RECORD_DONE';a.click();};
+  rec.start(250);
+  const chk=setInterval(()=>{if(state==='end'){clearInterval(chk);setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},2600);}},300);
+  setTimeout(()=>{if(rec.state!=='inactive')rec.stop();},45000);
+}catch(e){document.title='RECORD_ERROR';window.__recordError=String(e);}}
+window.__game={get state(){return state;},get total(){return total;},get round(){return round;},
+  get results(){return results;},get mult(){return mult();},get netY(){return netY;},startGame,jump};
+</script>
+<script type="module">
+// Discordアクティビティ試作（2026-12-27）
+// 通常ブラウザでは何もせずそのまま遊べる。Discord内でのみ参加者名を表示する。
+// 秘密情報は入れない。参加者取得はスコープ不要のため認証なしで試し、
+// 取れなければ表示しない（認証が要る場合はサーバーなし範囲を別途判断）。
+const DISCORD_CLIENT_ID = '1578080178331193394'; // 既存アプリ「にゃむ」。新規アプリにする場合はここを差し替え
+const inDiscord = new URLSearchParams(location.search).has('frame_id');
+if (inDiscord) {
+  (async () => {
+    try {
+      const { DiscordSDK, Events } = await import('/cdn/npm/@discord/embedded-app-sdk@2.5.0/+esm') // DiscordのURLマッピング /cdn -> cdn.jsdelivr.net 経由;
+      const sdk = new DiscordSDK(DISCORD_CLIENT_ID);
+      await sdk.ready();
+      const bar = document.getElementById('participants');
+      const show = (participants) => {
+        const names = (participants || []).map(p => p.nickname || p.user?.global_name || p.user?.username).filter(Boolean);
+        bar.textContent = names.length ? '参加中: ' + names.join('、') : '参加中: ' + (participants?.length || 0) + '人';
+        bar.style.display = 'block';
+      };
+      const cmd = sdk.commands.getActivityInstanceConnectedParticipants || sdk.commands.getInstanceConnectedParticipants;
+      if (cmd) { const res = await cmd.call(sdk.commands); show(res.participants); }
+      if (Events?.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE) {
+        await sdk.subscribe(Events.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE, (e) => show(e.participants));
+      }
+      window.__discordActivityReady = true;
+    } catch (e) {
+      window.__discordActivityError = String(e);
+      console.warn('Discord SDK unavailable, playing standalone', e);
+    }
+  })();
+}
+</script>
+</body></html>
