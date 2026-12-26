@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>らびっと🐰ゲーム工房の棚</title>
+<title>らびっとゲーム工房の棚</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:#20301c;font-family:sans-serif;color:#fff8ec}
 body{padding:18px 14px 90px;max-width:560px;margin:0 auto}
-@media (max-aspect-ratio:1/1){body{padding-top:29vh}} /* Discord参加者小窓(右上30%×30%)を避け中央〜下寄せ */
+@media (max-aspect-ratio:1/1){body{padding-top:29vh;min-height:100dvh;display:flex;flex-direction:column}main{flex:1;display:flex;flex-direction:column}.card{flex:1}} /* Discord参加者小窓(右上30%×30%)を避け中央〜下寄せ */
 header{padding-right:118px} /* Discord参加者小窓（右上）を避ける */
 h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.25}
 .sub{font-size:14px;opacity:.9;margin:0 0 16px;line-height:1.6}
@@ -14,7 +14,7 @@ h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.2
  background:rgba(255,255,255,.08);border:2px solid rgba(255,233,189,.35);border-radius:18px;
  padding:14px;margin:0 0 12px;touch-action:manipulation;cursor:pointer}
 .card:active{background:rgba(255,255,255,.18)}
-.icon{font-size:38px;line-height:1;flex:0 0 auto}
+.icon{width:44px;height:44px;flex:0 0 auto}.icon svg{width:44px;height:44px;display:block}
 .name{font-size:19px;font-weight:800;line-height:1.35}
 .desc{font-size:13px;opacity:.88;line-height:1.55;margin-top:2px}
 .author{font-size:12px;color:#ffcf3f;font-weight:700}
@@ -23,18 +23,18 @@ h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.2
 .note{font-size:12px;opacity:.75;text-align:center;margin-top:18px;line-height:1.7}
 </style></head>
 <body>
-<header><h1>らびっと🐰<br>ゲーム工房の棚</h1>
+<header><h1>らびっと<br>ゲーム工房の棚</h1>
 </header>
 <main id="list"></main>
 
 <div id="participants"></div>
 <script>
 const ITEMS=[
- {icon:'🐰',name:'ギリギリうさぎ',author:'第2回・クローディ作',desc:'網が迫るほど倍率アップ。ギリギリで跳んで逃げろ！',href:'games/girigiri-usagi/activity.html',slug:'girigiri-usagi'},
- {icon:'🥕',name:'ねむり番犬のよるニンジン',author:'第3回・ジェミィ作',desc:'いびきに合わせてニンジンを抜く。起きたら全没収！',href:'games/bankin-ninjin/',slug:'bankin-ninjin'},
- {icon:'🎂',name:'ぐらぐらケーキ積み',author:'第4回・チャッピー作',desc:'揺れるケーキに積むか、崩れる前にやめるか。',href:'games/guragura-cake/',slug:'guragura-cake'},
- {icon:'🕸️',name:'うさぎ捕獲',author:'第1回・チャッピー案＋ラビィ',desc:'30秒で逃げるうさぎを5匹つかまえる。',href:'games/rabbit-catch/',slug:'rabbit-catch'},
- {icon:'🔊',name:'SEポン出し工房',author:'便利ツール・ジェミィ作',desc:'場面別SEをタップで即鳴らし、調整してWAV保存。',href:'tools/se-pondashi/',slug:'se-pondashi'},
+ {icon:"<svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='1.7' stroke-linecap='round'><ellipse cx='-4' cy='-8' rx='3' ry='7' transform='translate(12 12) rotate(-12)'/><ellipse cx='4' cy='-8' rx='3' ry='7' transform='translate(12 12) rotate(12)'/><circle cx='12' cy='16' r='7'/></svg>",name:'ギリギリうさぎ',author:'第2回・クローディ作',desc:'網が迫るほど倍率アップ。ギリギリで跳んで逃げろ！',href:'games/girigiri-usagi/activity.html',slug:'girigiri-usagi'},
+ {icon:"<svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 8h10L12 21z'/><path d='M9 8L6 3M12 8V2M15 8l3-5'/></svg>",name:'ねむり番犬のよるニンジン',author:'第3回・ジェミィ作',desc:'いびきに合わせてニンジンを抜く。起きたら全没収！',href:'games/bankin-ninjin/',slug:'bankin-ninjin'},
+ {icon:"<svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='1.7' stroke-linecap='round'><rect x='3' y='13' width='18' height='8'/><rect x='6' y='6' width='12' height='7'/><path d='M12 6V3'/><circle cx='12' cy='2' r='1' fill='#fff'/></svg>",name:'ぐらぐらケーキ積み',author:'第4回・チャッピー作',desc:'揺れるケーキに積むか、崩れる前にやめるか。',href:'games/guragura-cake/',slug:'guragura-cake'},
+ {icon:"<svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='1.7' stroke-linecap='round'><ellipse cx='10' cy='9' rx='9' ry='7'/><path d='M1 9h18M10 2v14M16 14l5 7'/></svg>",name:'うさぎ捕獲',author:'第1回・チャッピー案＋ラビィ',desc:'30秒で逃げるうさぎを5匹つかまえる。',href:'games/rabbit-catch/',slug:'rabbit-catch'},
+ {icon:"<svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 10v4h3l5 5V5l-5 5z'/><path d='M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12'/></svg>",name:'SEポン出し工房',author:'便利ツール・ジェミィ作',desc:'場面別SEをタップで即鳴らし、調整してWAV保存。',href:'tools/se-pondashi/',slug:'se-pondashi'},
 ];
 
 // ゲーム直行リンク: ?custom_id=<slug> で該当ゲームへ直接飛ぶ（Discord公式の形）
@@ -60,7 +60,7 @@ window.__shelfItems=ITEMS.length;
 <script type="module">
 // Discordアクティビティ棚（2026-12-27 棚方式）
 // 通常ブラウザでは何もしない。Discord内でのみ参加者名を表示する。秘密情報なし。
-const DISCORD_CLIENT_ID='1586448517436809339'; // アプリ「らびっと🐰ゲーム工房」
+const DISCORD_CLIENT_ID='1586448517436809339'; // アプリ「らびっとゲーム工房」
 if(new URLSearchParams(location.search).has('frame_id')){
   (async()=>{try{
     const {DiscordSDK,Events}=await import('/cdn/npm/@discord/embedded-app-sdk@2.5.0/+esm');

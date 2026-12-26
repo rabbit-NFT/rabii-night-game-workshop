@@ -60,6 +60,31 @@ function update(dt){t+=dt;if(msgT>0){msgT-=dt;bannerT+=dt;}
   if(DEMO&&mult()>=DEMO_JUMP_AT[round-1])jump();
   if(netY>=catchY&&jumpT<0)caught();
 }
+
+// 白線画アイコン（絵文字禁止 2026-12-27）: canvasに白い線で描く
+function wIcon(name,x,y,s,c){c=c||'#fff';ctx.save();ctx.translate(x,y);ctx.scale(s/24,s/24);
+  ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  const P=(pts,fill)=>{ctx.beginPath();pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0],p[1]));ctx.closePath();fill?ctx.fill():ctx.stroke();};
+  const C=(cx,cy,r,fill)=>{ctx.beginPath();ctx.arc(cx,cy,r,0,7);fill?ctx.fill():ctx.stroke();};
+  const L=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+  if(name==='play')P([[-7,-10],[9,0],[-7,10]],1);
+  else if(name==='restart'){ctx.beginPath();ctx.arc(0,0,9,-0.6,4.4);ctx.stroke();P([[9,-11],[13,-3],[4,-4]],1);}
+  else if(name==='star'){const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4.5:10;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}P(pts);}
+  else if(name==='clock'){C(0,0,10);L(0,0,0,-6);L(0,0,5,3);}
+  else if(name==='carrot'){P([[-6,-4],[6,-4],[0,12]]);L(-3,-4,-6,-11);L(0,-4,0,-12);L(3,-4,6,-11);}
+  else if(name==='basket'){P([[-10,-2],[10,-2],[7,10],[-7,10]]);L(-10,-2,10,-2);ctx.beginPath();ctx.arc(0,-2,7,Math.PI,0);ctx.stroke();}
+  else if(name==='cake'){ctx.strokeRect(-10,-1,20,10);ctx.strokeRect(-7,-9,14,8);L(0,-9,0,-13);C(0,-15,2,1);}
+  else if(name==='stop'){const pts=[];for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;pts.push([Math.cos(a)*10,Math.sin(a)*10]);}P(pts);L(-4,0,4,0);}
+  else if(name==='rabbit'){ctx.beginPath();ctx.ellipse(-4,-8,3,7,-0.2,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(4,-8,3,7,0.2,0,7);ctx.stroke();C(0,4,8);C(-3,2,1,1);C(3,2,1,1);}
+  else if(name==='net'){ctx.beginPath();ctx.ellipse(0,-2,11,8,0,0,7);ctx.stroke();L(-11,-2,11,-2);L(0,-10,0,6);L(6,5,11,12);}
+  else if(name==='flag'){L(-7,-12,-7,12);P([[-7,-12],[9,-7],[-7,-2]]);}
+  else if(name==='check'){L(-9,0,-3,7);L(-3,7,10,-8);}
+  else if(name==='warn'){P([[0,-11],[11,9],[-11,9]]);L(0,-4,0,3);C(0,6,1.2,1);}
+  else if(name==='tap'){C(0,4,4);ctx.beginPath();ctx.arc(0,4,9,-2.4,-0.7);ctx.stroke();L(0,4,0,-11);}
+  else if(name==='wind'){ctx.beginPath();ctx.arc(-2,-4,6,Math.PI*0.9,Math.PI*2.1);ctx.stroke();L(-8,2,8,2);ctx.beginPath();ctx.arc(2,7,5,Math.PI*1.1,Math.PI*2.2);ctx.stroke();}
+  else if(name==='ear'){ctx.beginPath();ctx.arc(0,0,7,-1.2,2.2);ctx.stroke();ctx.beginPath();ctx.arc(0,1,3.5,-1,2);ctx.stroke();}
+  ctx.restore();}
+
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function fitFont(text,base,maxW){let size=base;ctx.font='bold '+size+'px sans-serif';
   const w=ctx.measureText(text).width;if(w>maxW){size=Math.max(16,Math.floor(base*maxW/w));ctx.font='bold '+size+'px sans-serif';}return size;}
@@ -159,19 +184,19 @@ function draw(){
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='bold '+(narrow?68:56)+'px sans-serif';ctx.fillText('×'+m.toFixed(1),mcx,mpy+(narrow?72:56));
   ctx.font='bold '+(narrow?28:24)+'px sans-serif';
-  ctx.fillText(m>=4.2?'★':'',mcx,mpy+(narrow?104:86));
+  if(m>=4.2)wIcon('star',mcx,mpy+(narrow?92:74),30,'#ffcf3f');
   ctx.textAlign='left';ctx.restore();
   // HUD
   ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,narrow?Wl*0.66:420,64,16);ctx.fill();
   ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
-  ctx.fillText('⭐ '+total,34,56);
+  wIcon('star',50,44,28,'#ffe9bd');ctx.fillText(''+total,72,56);
   ctx.textAlign='right';ctx.fillText(round+' / 5',(narrow?16+Wl*0.66:436)-18,56);ctx.textAlign='left';
   // 大バナー（PERFECT・つかまった等）
   if(msgT>0){const pop=msgKind==='perfect'||msgKind==='caught'?Math.min(1,bannerT*5):1;
     const scale=0.6+0.4*(1-Math.pow(1-pop,3))+(msgKind==='perfect'?Math.sin(t*12)*0.02:0);
     ctx.font='bold '+(msgKind==='info'?(narrow?42:46):(narrow?64:72))+'px sans-serif';
     const fit=Math.min(1,(Wl-24)/Math.max(1,ctx.measureText(msg).width));
-    ctx.save();ctx.translate(CX,Hl*0.40);ctx.scale(scale*fit,scale*fit);
+    ctx.save();ctx.translate(Wl/2,Hl*0.40);ctx.scale(scale*fit,scale*fit);
     ctx.textAlign='center';
     ctx.strokeStyle=msgKind==='caught'?'rgba(120,0,0,.85)':'rgba(0,0,0,.65)';ctx.lineWidth=12;
     ctx.strokeText(msg,0,0);
@@ -179,7 +204,7 @@ function draw(){
     ctx.fillText(msg,0,0);ctx.textAlign='left';ctx.restore();}
   ctx.fillStyle='rgba(0,0,0,.45)';rr(CX-150,Hl-96,300,60,16);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
-  ctx.font='bold 40px sans-serif';ctx.fillText('👆',CX,Hl-48);ctx.textAlign='left';
+  wIcon('tap',CX,Hl-66,40);ctx.textAlign='left';
   ctx.restore();
   if(state==='title'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
     // Discord参加者小窓が右上に来る前提で、タイトル一式を下げて幅に収める（2026-12-27実機指摘）
@@ -187,22 +212,22 @@ function draw(){
     ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('ギリギリうさぎ',narrow?60:76,tw);
     ctx.fillText('ギリギリうさぎ',Wl/2,ty);
     ctx.fillStyle='#fff';
-    const lines=narrow?['🕸️ 網が近いほど高得点']:['🕸️ 網が近いほど高得点'];
+    const lines=narrow?['網が近いほど高得点']:['網が近いほど高得点'];
     lines.forEach((L,i)=>{fitFont(L,narrow?30:32,tw);ctx.fillText(L,Wl/2,ty+64+i*46);});
     ctx.fillStyle='#ffcf3f';
-    const lines2=narrow?['×4.2 ★　捕まると0']:['×4.2 ★　捕まると0'];
+    const lines2=narrow?['×4.2でPERFECT　捕まると0']:['×4.2でPERFECT　捕まると0'];
     lines2.forEach((L,i)=>{fitFont(L,narrow?27:28,tw);ctx.fillText(L,Wl/2,ty+64+lines.length*46+20+i*44);});
     ctx.fillStyle='#fff';fitFont('耳がぴくっとしたら跳び時の合図だよ',narrow?27:28,tw);
-    ctx.fillText('🐰👂 ぴくっ＝跳び時',Wl/2,ty+64+lines.length*46+20+lines2.length*44+24);
+    ctx.fillText('耳ぴくっ＝跳び時',Wl/2,ty+64+lines.length*46+20+lines2.length*44+24);
     const bw=Math.min(340,Wl*0.8);
     ctx.fillStyle='#7ec850';rr(Wl/2-bw/2,Hl*0.74,bw,84,20);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 56px sans-serif';ctx.fillText('▶',Wl/2,Hl*0.74+62);
+    wIcon('play',Wl/2,Hl*0.74+42,56);
     ctx.textAlign='left';}
   if(state==='end'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
     ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('けっか発表！',56,Wl*0.88);
-    ctx.fillText('🏁',Wl/2,Hl*0.34);
+    wIcon('flag',Wl/2,Hl*0.34-16,56,'#ffe9bd');
     ctx.fillStyle='#ffcf3f';fitFont('合計 '+total+'点',84,Wl*0.88);
-    ctx.fillText('⭐ '+total,Wl/2,Hl*0.34+96);
+    wIcon('star',Wl/2-ctx.measureText(''+total).width/2-34,Hl*0.34+76,44,'#ffcf3f');ctx.fillText(''+total,Wl/2+22,Hl*0.34+96);
     ctx.font='bold 30px sans-serif';
     results.forEach((r,i)=>{const y=Hl*0.34+168+i*50;
       ctx.fillStyle=r.kind==='PERFECT'?'#ffcf3f':(r.kind==='つかまった'?'#ff8a7a':'#fff');
@@ -211,7 +236,7 @@ function draw(){
     ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
     ctx.fillText(perfects>=2?'ギリギリ名人！すごい！':(total>=1000?'なかなかの度胸！':'次はもっと待ってみよう！'),Wl/2,Hl*0.34+168+results.length*50+34);
     ctx.fillStyle='#7ec850';rr(Wl/2-150,Hl*0.82,300,76,20);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.font='bold 48px sans-serif';ctx.fillText('↻',Wl/2,Hl*0.82+56);
+    ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';wIcon('restart',Wl/2,Hl*0.82+38,48);
     ctx.textAlign='left';}
 }
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
@@ -247,7 +272,7 @@ window.__game={get state(){return state;},get total(){return total;},get round()
 // 通常ブラウザでは何もせずそのまま遊べる。Discord内でのみ参加者名を表示する。
 // 秘密情報は入れない。参加者取得はスコープ不要のため認証なしで試し、
 // 取れなければ表示しない（認証が要る場合はサーバーなし範囲を別途判断）。
-const DISCORD_CLIENT_ID = '1586448517436809339'; // アプリ「らびっと🐰ゲーム工房」
+const DISCORD_CLIENT_ID = '1586448517436809339'; // アプリ「らびっとゲーム工房」
 const inDiscord = new URLSearchParams(location.search).has('frame_id');
 if (inDiscord) {
   (async () => {
@@ -274,9 +299,9 @@ if (inDiscord) {
   })();
 }
 </script>
-<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)">← 棚へ戻る</a>
+<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)" aria-label="棚へ戻る"></a>
 <script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
-<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer">🔗 このゲームのリンクをコピー</button>
+<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer" aria-label="このゲームのリンクをコピー"></button>
 <script>(()=>{const slug='girigiri-usagi',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/games/girigiri-usagi/activity.html';
 const inDiscord=new URLSearchParams(location.search).has('frame_id');
 const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
@@ -286,16 +311,16 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
     try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
       document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
-  btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';
-  setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
+  btn.style.backgroundImage=ok?"url('data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E')":'';btn.style.opacity=ok?'1':'.3';
+  setTimeout(()=>{btn.style.backgroundImage='';btn.style.opacity='';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
 <style>/* Discord小窓・プレイ邪魔対策(2026-12-27): プレイ中は小さな半透明アイコンだけ */
 body[data-screen="play"] #copyGameLink,body[data-screen="play"] #backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.45;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
 body[data-screen="play"] #copyGameLink{left:auto!important;right:10px;bottom:44px!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
 body[data-screen="play"] #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
-body[data-screen="play"] #copyGameLink::before{content:"🔗";font-size:18px}
-body[data-screen="play"] #backShelf::before{content:"←";font-size:20px;font-weight:800}
+body[data-screen="play"] #copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}
+body[data-screen="play"] #backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}
 </style><script>setInterval(()=>{try{document.body.dataset.screen=(typeof state!=='undefined'?state:'');}catch(e){}},200);</script><style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
 #copyGameLink{left:auto!important;right:10px;bottom:44px!important}
-#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style></body></html>
+#copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}#backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}</style></body></html>

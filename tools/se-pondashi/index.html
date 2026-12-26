@@ -804,7 +804,7 @@
     <header class="header">
       <div class="header-top">
         <div class="brand">
-          <div class="brand-icon" aria-hidden="true">♪</div>
+          <div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 5V5l-5 5z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></div>
           <div>
             <h1 class="brand-title">SEポン出し工房</h1>
             <p class="brand-sub">夜のゲーム工房サウンドパッド ／ 波形合成で即ポン出し＆WAV保存</p>
@@ -823,7 +823,7 @@
 
     <section aria-labelledby="padSectionTitle">
       <div class="section-head">
-        <h2 id="padSectionTitle" class="section-title">🎛️ 場面別SEパッド</h2>
+        <h2 id="padSectionTitle" class="section-title">場面別SEパッド</h2>
         <span class="section-hint">タップで即再生・長押し不要</span>
       </div>
 
@@ -833,13 +833,13 @@
 
     <section class="workshop-panel" aria-labelledby="tuneSectionTitle">
       <div class="section-head" style="margin-top: 0;">
-        <h2 id="tuneSectionTitle" class="section-title">🔧 音の調整 ＆ WAV書き出し</h2>
+        <h2 id="tuneSectionTitle" class="section-title">音の調整 ＆ WAV書き出し</h2>
         <span class="section-hint">選択中の音を加工して保存</span>
       </div>
 
       <div class="selected-bar">
         <div class="selected-info">
-          <div id="selectedEmoji" class="selected-emoji" aria-hidden="true">🎉</div>
+          <div id="selectedEmoji" class="selected-emoji" aria-hidden="true"></div>
           <div>
             <div class="selected-name-row">
               <span id="selectedTitle" class="selected-title">成功ファンファーレ</span>
@@ -892,9 +892,9 @@
       </div>
 
       <div class="actions">
-        <button type="button" id="previewBtn" class="btn btn-play">▶ この設定で鳴らす</button>
-        <button type="button" id="resetBtn" class="btn btn-reset">↺ リセット</button>
-        <button type="button" id="wavExport" class="btn btn-export">⬇ WAV書き出し</button>
+        <button type="button" id="previewBtn" class="btn btn-play">この設定で鳴らす</button>
+        <button type="button" id="resetBtn" class="btn btn-reset">リセット</button>
+        <button type="button" id="wavExport" class="btn btn-export">WAV書き出し</button>
       </div>
 
       <div id="statusLine" class="status-line" role="status" aria-live="polite">
@@ -904,7 +904,7 @@
 
     <section aria-labelledby="catalogSectionTitle">
       <div class="section-head">
-        <h2 id="catalogSectionTitle" class="section-title">📚 名前で音が決まるSEカタログ</h2>
+        <h2 id="catalogSectionTitle" class="section-title">名前で音が決まるSEカタログ</h2>
         <span class="section-hint">全12種・同じ名前なら毎回同じ音</span>
       </div>
 
@@ -931,6 +931,22 @@
   </main>
 
   <script>
+
+const SE_SVG={burst:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+gem:'<path d="M7 4h10l3 5-8 11L4 9z"/><path d="M4 9h16M12 20L8.5 9l2-5M12 20l3.5-11-2-5"/>',
+check:'<path d="M4 12l5 5L20 6"/>',
+hands:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 11V5a1.5 1.5 0 0 1 3 0v6M13 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2 8-6 8S5 17 4 13l-1-4c-.2-1.2 1.4-1.8 2-.8L7 11"/>',
+jump:'<path d="M4 19c5 0 5-9 9-9 3 0 3 3 7 3"/><path d="M16 9l4 4-5 1"/>',
+coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',
+bomb:'<circle cx="10" cy="14" r="7"/><path d="M14 8l3-3M17 5l1-2M20 7h2M18 2l1 2"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>',
+alert:'<path d="M12 3L22 20H2z"/><path d="M12 10v5M12 18h.01"/>',
+sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+swirl:'<path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6.5 6.5 0 1 1 6.5 6.5"/>',
+sound:'<path d="M4 10v4h3l5 5V5l-5 5z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>'};
+document.addEventListener("DOMContentLoaded",()=>{const el=document.getElementById("selectedEmoji");if(el&&!el.innerHTML)el.innerHTML=seIcon("burst",40);});
+function seIcon(name,size){return '<svg viewBox="0 0 24 24" width="'+(size||30)+'" height="'+(size||30)+'" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SE_SVG[name]||SE_SVG.sound)+'</svg>';}
+
     (function () {
       "use strict";
 
@@ -942,7 +958,7 @@
           name: "success",
           label: "成功ファンファーレ",
           category: "成功",
-          emoji: "🎉",
+          emoji: "burst",
           duration: 0.56,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.62,
@@ -954,7 +970,7 @@
           name: "fail",
           label: "ずっこけ失敗",
           category: "失敗",
-          emoji: "💥",
+          emoji: "burst",
           duration: 0.66,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.62,
@@ -966,7 +982,7 @@
           name: "greed",
           label: "欲張りチャリン",
           category: "欲張り",
-          emoji: "💎",
+          emoji: "gem",
           duration: 0.54,
           volumeLabel: "やや大 (-4 dB)",
           gain: 0.72,
@@ -978,7 +994,7 @@
           name: "confirm",
           label: "ピシッと確定",
           category: "確定",
-          emoji: "✅",
+          emoji: "check",
           duration: 0.26,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.64,
@@ -990,7 +1006,7 @@
           name: "applause",
           label: "ぱちぱち拍手",
           category: "盛り上げ",
-          emoji: "👏",
+          emoji: "hands",
           duration: 1.15,
           volumeLabel: "やや大 (-4 dB)",
           gain: 0.78,
@@ -1002,7 +1018,7 @@
           name: "jump",
           label: "ぽよんジャンプ",
           category: "アクション",
-          emoji: "🦘",
+          emoji: "jump",
           duration: 0.28,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.58,
@@ -1014,7 +1030,7 @@
           name: "coin",
           label: "きらりんコイン",
           category: "欲張り",
-          emoji: "🪙",
+          emoji: "coin",
           duration: 0.38,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.6,
@@ -1026,7 +1042,7 @@
           name: "explosion",
           label: "どっかーん爆発",
           category: "失敗",
-          emoji: "💣",
+          emoji: "bomb",
           duration: 0.88,
           volumeLabel: "大きめ (-2 dB)",
           gain: 0.88,
@@ -1038,7 +1054,7 @@
           name: "levelup",
           label: "レベルアップ",
           category: "成功",
-          emoji: "⭐",
+          emoji: "star",
           duration: 0.76,
           volumeLabel: "標準 (-5 dB)",
           gain: 0.64,
@@ -1050,7 +1066,7 @@
           name: "alert",
           label: "ピピッ警告",
           category: "確定",
-          emoji: "🚨",
+          emoji: "alert",
           duration: 0.42,
           volumeLabel: "大きめ (-3 dB)",
           gain: 0.74,
@@ -1062,7 +1078,7 @@
           name: "sparkle",
           label: "きらきら閃き",
           category: "盛り上げ",
-          emoji: "✨",
+          emoji: "sparkle",
           duration: 0.62,
           volumeLabel: "控えめ (-8 dB)",
           gain: 0.52,
@@ -1074,7 +1090,7 @@
           name: "boing",
           label: "びよーんボケ",
           category: "失敗",
-          emoji: "🌀",
+          emoji: "swirl",
           duration: 0.5,
           volumeLabel: "標準 (-6 dB)",
           gain: 0.64,
@@ -1504,7 +1520,7 @@
           const now = ctx.currentTime + 0.008;
           renderSoundByName(ctx, liveMaster, name, opts, now);
           const actualSec = (def.duration * opts.lengthScale).toFixed(2);
-          setStatus(`▶ 再生中: ${def.label} (${def.name}) ／ ${formatPitchText(opts.semitones)} ／ ${actualSec}秒`);
+          setStatus(`再生中: ${def.label} (${def.name}) ／ ${formatPitchText(opts.semitones)} ／ ${actualSec}秒`);
         } catch (err) {
           setStatus("再生の初期化中にエラーが発生しました。もう一度タップしてください。");
         }
@@ -1608,7 +1624,7 @@
             bytes: wavBytes.byteLength,
             duration: audioBuffer.duration
           };
-          setStatus(`⬇ WAV書き出し完了: ${filename}（${kb} KB ／ 端末内で生成）`);
+          setStatus(`WAV書き出し完了: ${filename}（${kb} KB ／ 端末内で生成）`);
         } catch (err) {
           setStatus("WAV書き出しに失敗しました（この環境は OfflineAudioContext 非対応の可能性があります）。");
         } finally {
@@ -1755,12 +1771,12 @@
               <span class="pad-led" aria-hidden="true"></span>
             </div>
             <div class="pad-main">
-              <span class="pad-emoji" aria-hidden="true">${item.emoji}</span>
+              <span class="pad-emoji" aria-hidden="true">${seIcon(item.emoji,34)}</span>
               <span class="pad-label">${item.label}</span>
             </div>
             <div class="pad-meta">
               <span class="pad-id">${item.name}</span>
-              <span><span class="pad-tuned-dot">●調整 </span>${item.duration.toFixed(2)}s</span>
+              <span><span class="pad-tuned-dot">調整 </span>${item.duration.toFixed(2)}s</span>
             </div>
           `;
 
@@ -1786,7 +1802,7 @@
             <div class="cat-main-mobile">
               <div class="cat-mobile-line1">
                 <span class="cat-id">${item.name}</span>
-                <span class="cat-jp">${item.emoji} ${item.label}</span>
+                <span class="cat-jp">${seIcon(item.emoji,20)} ${item.label}</span>
                 <span class="cat-scene">${item.category}</span>
               </div>
               <div class="cat-mobile-line2">
@@ -1795,7 +1811,7 @@
               </div>
               <div class="cat-desc">${item.desc}</div>
             </div>
-            <button type="button" class="cat-play-btn" aria-label="${item.label}を試聴">▶ 試聴</button>
+            <button type="button" class="cat-play-btn" aria-label="${item.label}を試聴">試聴</button>
           `;
 
           const playBtn = row.querySelector(".cat-play-btn");
@@ -1836,7 +1852,7 @@
         const opts = tuningState.get(name) || { semitones: 0, lengthScale: 1.0 };
         const actualSec = (def.duration * opts.lengthScale).toFixed(2);
 
-        document.getElementById("selectedEmoji").textContent = def.emoji;
+        document.getElementById("selectedEmoji").innerHTML = seIcon(def.emoji,40);
         document.getElementById("selectedTitle").textContent = def.label;
         document.getElementById("selectedCode").textContent = def.name;
         document.getElementById("selectedDesc").textContent = def.desc;
@@ -1913,9 +1929,9 @@
       }
     })();
   </script>
-<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)">← 棚へ戻る</a>
+<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)" aria-label="棚へ戻る"></a>
 <script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
-<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer">🔗 このゲームのリンクをコピー</button>
+<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer" aria-label="このゲームのリンクをコピー"></button>
 <script>(()=>{const slug='se-pondashi',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/tools/se-pondashi/';
 const inDiscord=new URLSearchParams(location.search).has('frame_id');
 const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
@@ -1925,12 +1941,12 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
     try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
       document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
-  btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';
-  setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
+  btn.style.backgroundImage=ok?"url('data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E')":'';btn.style.opacity=ok?'1':'.3';
+  setTimeout(()=>{btn.style.backgroundImage='';btn.style.opacity='';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
 <style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
 #copyGameLink{left:auto!important;right:10px;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
 #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
-#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style><style>.header-note,.selected-desc,.cat-desc,.brand-sub,.local-badge{display:none!important}</style></body>
+#copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}#backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}</style><style>.header-note,.selected-desc,.cat-desc,.brand-sub,.local-badge{display:none!important}</style></body>
 </html>

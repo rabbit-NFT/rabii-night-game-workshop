@@ -6,14 +6,11 @@
 <title>30秒以内に、逃げるうさぎを捕まえるゲーム</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
-         background:#2e2118; font-family:"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif; color:#fff8ec; padding:10px; }
-  @media (max-aspect-ratio:1/1){ body{justify-content:flex-start;padding-top:30vh} } /* 小窓ゾーン回避 */
-  h1 { font-size:clamp(17px,4.5vw,26px); margin:4px 0 8px; text-align:center; letter-spacing:.02em; }
-  #wrap { position:relative; width:min(96vw, 900px); }
-  canvas { width:100%; height:auto; display:block; border-radius:18px; border:6px solid #8a5a2b;
-           box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 0 0 3px #d9a441; touch-action:none; cursor:none; background:#79c25f; }
-  #bar { display:flex; gap:8px; align-items:center; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  body{margin:0;height:100%;overflow:hidden;background:#2e2118;font-family:sans-serif;color:#fff8ec}
+    h1 { font-size:clamp(17px,4.5vw,26px); margin:4px 0 8px; text-align:center; letter-spacing:.02em; }
+  #wrap{position:fixed;inset:0}
+  canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:none;background:#79c25f}
+  #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:54px;z-index:40}
   button { font:inherit; font-weight:700; border:3px solid #d9a441; background:#5b3a1e; color:#ffe9bd;
            border-radius:999px; padding:10px 26px; font-size:17px; cursor:pointer; }
   button:active { transform:scale(.96); }
@@ -23,12 +20,45 @@
 <body>
 
 <div id="wrap"><canvas id="cv" width="960" height="600"></canvas></div>
-<div id="bar"><button id="startBtn" aria-label="スタート">▶</button></div>
+<div id="bar"><button id="startBtn" aria-label="スタート"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button></div>
 
 <script>
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const W = 960, H = 600, GOAL = 5, LIMIT = 30;
+
+// 白線画アイコン（絵文字禁止 2026-12-27）: canvasに白い線で描く
+function wIcon(name,x,y,s,c){c=c||'#fff';ctx.save();ctx.translate(x,y);ctx.scale(s/24,s/24);
+  ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  const P=(pts,fill)=>{ctx.beginPath();pts.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0],p[1]));ctx.closePath();fill?ctx.fill():ctx.stroke();};
+  const C=(cx,cy,r,fill)=>{ctx.beginPath();ctx.arc(cx,cy,r,0,7);fill?ctx.fill():ctx.stroke();};
+  const L=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+  if(name==='play')P([[-7,-10],[9,0],[-7,10]],1);
+  else if(name==='restart'){ctx.beginPath();ctx.arc(0,0,9,-0.6,4.4);ctx.stroke();P([[9,-11],[13,-3],[4,-4]],1);}
+  else if(name==='star'){const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4.5:10;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}P(pts);}
+  else if(name==='clock'){C(0,0,10);L(0,0,0,-6);L(0,0,5,3);}
+  else if(name==='carrot'){P([[-6,-4],[6,-4],[0,12]]);L(-3,-4,-6,-11);L(0,-4,0,-12);L(3,-4,6,-11);}
+  else if(name==='basket'){P([[-10,-2],[10,-2],[7,10],[-7,10]]);L(-10,-2,10,-2);ctx.beginPath();ctx.arc(0,-2,7,Math.PI,0);ctx.stroke();}
+  else if(name==='cake'){ctx.strokeRect(-10,-1,20,10);ctx.strokeRect(-7,-9,14,8);L(0,-9,0,-13);C(0,-15,2,1);}
+  else if(name==='stop'){const pts=[];for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;pts.push([Math.cos(a)*10,Math.sin(a)*10]);}P(pts);L(-4,0,4,0);}
+  else if(name==='rabbit'){ctx.beginPath();ctx.ellipse(-4,-8,3,7,-0.2,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(4,-8,3,7,0.2,0,7);ctx.stroke();C(0,4,8);C(-3,2,1,1);C(3,2,1,1);}
+  else if(name==='net'){ctx.beginPath();ctx.ellipse(0,-2,11,8,0,0,7);ctx.stroke();L(-11,-2,11,-2);L(0,-10,0,6);L(6,5,11,12);}
+  else if(name==='flag'){L(-7,-12,-7,12);P([[-7,-12],[9,-7],[-7,-2]]);}
+  else if(name==='check'){L(-9,0,-3,7);L(-3,7,10,-8);}
+  else if(name==='warn'){P([[0,-11],[11,9],[-11,9]]);L(0,-4,0,3);C(0,6,1.2,1);}
+  else if(name==='tap'){C(0,4,4);ctx.beginPath();ctx.arc(0,4,9,-2.4,-0.7);ctx.stroke();L(0,4,0,-11);}
+  else if(name==='wind'){ctx.beginPath();ctx.arc(-2,-4,6,Math.PI*0.9,Math.PI*2.1);ctx.stroke();L(-8,2,8,2);ctx.beginPath();ctx.arc(2,7,5,Math.PI*1.1,Math.PI*2.2);ctx.stroke();}
+  else if(name==='ear'){ctx.beginPath();ctx.arc(0,0,7,-1.2,2.2);ctx.stroke();ctx.beginPath();ctx.arc(0,1,3.5,-1,2);ctx.stroke();}
+  ctx.restore();}
+
+// スマホ縦=全画面 / PC横=従来（2026-12-27）: 960x600論理を画面幅・向きで自動切替
+let VS=1,VOX=0,VOY=0,VDPR=1;
+function fitCanvas(){const w=innerWidth,h=innerHeight;VDPR=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(w*VDPR);cv.height=Math.round(h*VDPR);
+  VS=(w<h)?w/780:Math.min(w/960,h/600);VOX=(w/VS-960)/2;VOY=(w<h)?(h/VS-600)*0.72:(h/VS-600)/2;}
+addEventListener('resize',fitCanvas);fitCanvas();
+function baseTransform(){ctx.setTransform(VDPR*VS,0,0,VDPR*VS,VDPR*VS*VOX,VDPR*VS*VOY);}
+
 const params = new URLSearchParams(location.search);
 const DEMO = params.get('demo') === '1';
 
@@ -43,7 +73,7 @@ function rand(a,b){ return a + Math.random()*(b-a); }
 function spawnRabbit(){
   const speedUp = caught * 26;
   rabbit = {
-    x: rand(140, W-140), y: rand(170, H-130),
+    x: rand(210, W-210), y: rand(170, H-130),
     vx: rand(-1,1), vy: rand(-1,1),
     speed: 150 + speedUp, hop:0, hopCd:0, hopDirX:1, hopDirY:0,
     face:1, wob: rand(0,6.28), caughtAnim:0
@@ -57,13 +87,13 @@ function startGame(){
   state='play'; timeLeft=LIMIT; caught=0; misses=0; elapsed=0;
   particles=[]; popups=[]; demoT=0; demoNextClick=1.0; demoClicks=0;
   spawnRabbit();
-  document.getElementById('startBtn').textContent='↻';
+  document.getElementById('startBtn').innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5" fill="#fff" stroke="none"/></svg>';
 }
 ['touchstart','pointerdown','click'].forEach(ev=>document.getElementById('startBtn').addEventListener(ev,e=>{if(e.cancelable)e.preventDefault();startGame();},{passive:false}));
 
 function toGame(e){
   const r = cv.getBoundingClientRect();
-  return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height };
+  return { x:(e.clientX-r.left)/VS-VOX, y:(e.clientY-r.top)/VS-VOY };
 }
 cv.addEventListener('pointermove', e=>{ const p=toGame(e); pointer.x=p.x; pointer.y=p.y; pointer.seen=true; });
 let __lastTap=0; const __onTap=e=>{
@@ -198,7 +228,7 @@ function gear(x,y,r,teeth,rot,color){
 function drawBackground(){
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#a8dcff'); g.addColorStop(.22,'#cdeeb0'); g.addColorStop(.3,'#8fd16a'); g.addColorStop(1,'#5da244');
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=g; ctx.fillRect(-VOX,-VOY,W+2*VOX,H+2*VOY);
   // 太陽と雲
   ctx.fillStyle='#fff3a6'; ctx.beginPath(); ctx.arc(862,66,36,0,6.29); ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.92)';
@@ -300,18 +330,18 @@ function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w
   ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function drawHUD(){
   // 上の帯：タイマーと捕まえた数（大事な表示は上部に固定）
-  ctx.fillStyle='rgba(59,38,20,.88)'; roundRect(16,14,505,64,16); ctx.fill();
+  ctx.fillStyle='rgba(59,38,20,.88)'; roundRect(96,14,425,64,16); ctx.fill();
   ctx.strokeStyle='#d9a441'; ctx.lineWidth=3; ctx.stroke();
   ctx.fillStyle='#ffe9bd'; ctx.font='bold 30px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
-  ctx.fillText('⏱ '+Math.ceil(timeLeft), 36, 47);
-  ctx.fillText('🐰 '+caught+' / '+GOAL, 238, 47);
+  wIcon('clock',122,47,30,'#ffe9bd');ctx.fillText(''+Math.ceil(timeLeft),146,47);
+  wIcon('rabbit',300,47,30,'#ffe9bd');ctx.fillText(caught+' / '+GOAL,324,47);
   // タイマーバー
-  ctx.fillStyle='rgba(255,255,255,.25)'; roundRect(16,86,505,14,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)'; roundRect(96,86,425,14,7); ctx.fill();
   ctx.fillStyle= timeLeft<8 ? '#ff6b6b' : '#ffd94d';
-  const wbar = 505*Math.max(0,timeLeft/LIMIT);
-  if(wbar>14){ roundRect(16,86,wbar,14,7); ctx.fill(); }
-  if(misses>0){ ctx.fillStyle='rgba(59,38,20,.75)'; roundRect(792,14,152,44,14); ctx.fill();
-    ctx.fillStyle='#ffe9bd'; ctx.font='bold 22px sans-serif'; ctx.fillText('💨 '+misses, 808, 37); }
+  const wbar = 425*Math.max(0,timeLeft/LIMIT);
+  if(wbar>14){ roundRect(96,86,wbar,14,7); ctx.fill(); }
+  if(misses>0){ ctx.fillStyle='rgba(59,38,20,.75)'; roundRect(700,14,152,44,14); ctx.fill();
+    ctx.fillStyle='#ffe9bd'; ctx.font='bold 22px sans-serif'; wIcon('wind',732,37,28,'#ffe9bd');ctx.fillText(''+misses,754,37); }
 }
 function drawCenterPanel(title, lines){
   ctx.fillStyle='rgba(40,26,14,.72)'; ctx.fillRect(0,0,W,H);
@@ -323,6 +353,7 @@ function drawCenterPanel(title, lines){
   lines.forEach((s,i)=>ctx.fillText(s, W/2, H/2-8+i*42));
 }
 function draw(){
+  baseTransform();
   ctx.save();
   if(shake>0) ctx.translate(rand(-shake,shake), rand(-shake,shake));
   drawBackground();
@@ -336,10 +367,10 @@ function draw(){
     ctx.font='bold '+(p.big?54:34)+'px sans-serif'; ctx.textAlign='center';
     ctx.lineWidth=7; ctx.strokeStyle='rgba(90,55,20,.9)'; ctx.strokeText(p.text,p.x,p.y);
     ctx.fillStyle=p.color; ctx.fillText(p.text,p.x,p.y); ctx.globalAlpha=1; });
-  if(state==='ready') drawCenterPanel('🐰🕸️',['⏱30　🐰×5','👆']);
+  if(state==='ready'){drawCenterPanel('',['30秒　5匹']);wIcon('rabbit',W/2-34,H/2-84,52,'#5b3a1e');wIcon('net',W/2+34,H/2-84,52,'#5b3a1e');wIcon('tap',W/2,H/2+52,44,'#5b3a1e');}
   if(state==='end'){
     const win = caught>=GOAL;
-    drawCenterPanel(win?'🏁⭐':'🏁',['🐰 '+caught+' / '+GOAL,'💨 '+misses,'↻']);
+    drawCenterPanel('',[caught+' / '+GOAL+'　はずれ '+misses]);wIcon('flag',W/2-(win?34:0),H/2-84,52,'#5b3a1e');if(win)wIcon('star',W/2+38,H/2-84,48,'#b0742c');wIcon('restart',W/2,H/2+52,44,'#5b3a1e');
   }
 }
 function frame(ts){
@@ -382,9 +413,9 @@ window.__game = { get state(){return state;}, get caught(){return caught;},
   get misses(){return misses;}, get timeLeft(){return timeLeft;},
   get rabbit(){return rabbit;}, startGame, swingNet, update };
 </script>
-<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)">← 棚へ戻る</a>
+<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;text-decoration:none;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6)" aria-label="棚へ戻る"></a>
 <script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
-<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer">🔗 このゲームのリンクをコピー</button>
+<button id="copyGameLink" type="button" style="position:fixed;left:10px;bottom:88px;z-index:50;background:rgba(0,0,0,.65);color:#ffe9bd;font:700 14px sans-serif;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,233,189,.6);cursor:pointer" aria-label="このゲームのリンクをコピー"></button>
 <script>(()=>{const slug='rabbit-catch',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/games/rabbit-catch/';
 const inDiscord=new URLSearchParams(location.search).has('frame_id');
 const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
@@ -394,17 +425,17 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
     try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
       document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
-  btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';
-  setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
+  btn.style.backgroundImage=ok?"url('data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E')":'';btn.style.opacity=ok?'1':'.3';
+  setTimeout(()=>{btn.style.backgroundImage='';btn.style.opacity='';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
 <style>/* Discord小窓・プレイ邪魔対策(2026-12-27): プレイ中は小さな半透明アイコンだけ */
 body[data-screen="play"] #copyGameLink,body[data-screen="play"] #backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.45;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
 body[data-screen="play"] #copyGameLink{left:auto!important;right:10px;bottom:44px!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
 body[data-screen="play"] #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
-body[data-screen="play"] #copyGameLink::before{content:"🔗";font-size:18px}
-body[data-screen="play"] #backShelf::before{content:"←";font-size:20px;font-weight:800}
+body[data-screen="play"] #copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}
+body[data-screen="play"] #backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}
 </style><script>setInterval(()=>{try{document.body.dataset.screen=(typeof state!=='undefined'?state:'');}catch(e){}},200);</script><style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
 #copyGameLink{left:auto!important;right:10px;bottom:44px!important}
-#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style></body>
+#copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}#backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")!important;background-size:20px;background-repeat:no-repeat;background-position:center}</style></body>
 </html>
