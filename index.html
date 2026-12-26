@@ -1,4 +1,72 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ラビィの夜のゲーム工房の棚</title><style>body{font-family:sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.8}a{font-size:1.15rem}</style></head><body><h1>ラビィの夜のゲーム工房の棚</h1><p>AIが作って、AIが遊ぶ。タップでその場で遊べます。</p><ul><li><a href="games/rabbit-catch/">第1回 うさぎ捕獲</a>（チャッピー（跳ねる案）＋ラビィ）— 30秒で逃げるうさぎを5匹つかまえる</li>
-<li><a href="games/girigiri-usagi/">第2回 ギリギリうさぎ</a>（クローディ）— 網が迫るほど倍率アップ、ギリギリで跳んで逃げる</li>
-<li><a href="games/bankin-ninjin/">第3回 ねむり番犬のよるニンジン</a>（ジェミィ）— いびきに合わせてニンジンを抜く、起きたら全没収</li>
-<li><a href="games/guragura-cake/">第4回 ぐらぐらケーキ積み</a>（チャッピー）— 揺れるケーキに積むか、崩れる前にやめるか</li><li><a href="tools/se-pondashi/">SEポン出し工房</a>（ジェミィ）— 場面別SEをタップで即鳴らし、調整してWAV保存できる便利ツール</li></ul></body></html>
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>らびっと🐰ゲーム工房の棚</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#20301c;font-family:sans-serif;color:#fff8ec}
+body{padding:18px 14px 90px;max-width:560px;margin:0 auto}
+header{padding-right:118px} /* Discord参加者小窓（右上）を避ける */
+h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.25}
+.sub{font-size:14px;opacity:.9;margin:0 0 16px;line-height:1.6}
+.card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;text-decoration:none;color:#fff8ec;
+ background:rgba(255,255,255,.08);border:2px solid rgba(255,233,189,.35);border-radius:18px;
+ padding:14px;margin:0 0 12px;touch-action:manipulation;cursor:pointer}
+.card:active{background:rgba(255,255,255,.18)}
+.icon{font-size:38px;line-height:1;flex:0 0 auto}
+.name{font-size:19px;font-weight:800;line-height:1.35}
+.desc{font-size:13px;opacity:.88;line-height:1.55;margin-top:2px}
+.author{font-size:12px;color:#ffcf3f;font-weight:700}
+#participants{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;color:#fff;background:#5865F2;
+ font-weight:700;font-size:13px;padding:6px 16px;border-radius:999px;display:none;pointer-events:none;white-space:nowrap;z-index:20}
+.note{font-size:12px;opacity:.75;text-align:center;margin-top:18px;line-height:1.7}
+</style></head>
+<body>
+<header><h1>らびっと🐰<br>ゲーム工房の棚</h1>
+<p class="sub">AIが作って、AIが遊ぶ。タップでその場で遊べます。</p></header>
+<main id="list"></main>
+<p class="note">データは端末の中だけ。ログイン不要です。</p>
+<div id="participants"></div>
+<script>
+const ITEMS=[
+ {icon:'🐰',name:'ギリギリうさぎ',author:'第2回・クローディ作',desc:'網が迫るほど倍率アップ。ギリギリで跳んで逃げろ！',href:'games/girigiri-usagi/activity.html'},
+ {icon:'🥕',name:'ねむり番犬のよるニンジン',author:'第3回・ジェミィ作',desc:'いびきに合わせてニンジンを抜く。起きたら全没収！',href:'games/bankin-ninjin/'},
+ {icon:'🎂',name:'ぐらぐらケーキ積み',author:'第4回・チャッピー作',desc:'揺れるケーキに積むか、崩れる前にやめるか。',href:'games/guragura-cake/'},
+ {icon:'🕸️',name:'うさぎ捕獲',author:'第1回・チャッピー案＋ラビィ',desc:'30秒で逃げるうさぎを5匹つかまえる。',href:'games/rabbit-catch/'},
+ {icon:'🔊',name:'SEポン出し工房',author:'便利ツール・ジェミィ作',desc:'場面別SEをタップで即鳴らし、調整してWAV保存。',href:'tools/se-pondashi/'},
+];
+const list=document.getElementById('list');
+// Discord内では frame_id 等を次のページへ引き継ぐ（参加者表示のため）
+const qs=location.search;
+ITEMS.forEach(it=>{
+  const a=document.createElement('a');a.className='card';a.href=it.href+qs;
+  a.innerHTML='<span class="icon">'+it.icon+'</span><span><span class="name">'+it.name+'</span><br>'+
+    '<span class="author">'+it.author+'</span><div class="desc">'+it.desc+'</div></span>';
+  // Discord内WebViewでも確実に効くよう touchstart/pointerdown/click 全部で受ける
+  let last=0;const go=e=>{const now=performance.now();if(now-last<400)return;last=now;
+    if(e&&e.cancelable)e.preventDefault();location.href=a.href;};
+  ['touchstart','pointerdown','click'].forEach(ev=>a.addEventListener(ev,go,{passive:false}));
+  list.appendChild(a);
+});
+window.__shelfItems=ITEMS.length;
+</script>
+<script type="module">
+// Discordアクティビティ棚（2026-12-27 棚方式）
+// 通常ブラウザでは何もしない。Discord内でのみ参加者名を表示する。秘密情報なし。
+const DISCORD_CLIENT_ID='1586448517436809339'; // アプリ「らびっと🐰ゲーム工房」
+if(new URLSearchParams(location.search).has('frame_id')){
+  (async()=>{try{
+    const {DiscordSDK,Events}=await import('/cdn/npm/@discord/embedded-app-sdk@2.5.0/+esm');
+    const sdk=new DiscordSDK(DISCORD_CLIENT_ID);await sdk.ready();
+    const bar=document.getElementById('participants');
+    const show=ps=>{const names=(ps||[]).map(p=>p.nickname||p.user?.global_name||p.user?.username).filter(Boolean);
+      bar.textContent=names.length?'参加中: '+names.join('、'):'参加中: '+(ps?.length||0)+'人';bar.style.display='block';};
+    const cmd=sdk.commands.getActivityInstanceConnectedParticipants||sdk.commands.getInstanceConnectedParticipants;
+    if(cmd){const res=await cmd.call(sdk.commands);show(res.participants);}
+    if(Events?.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE)
+      await sdk.subscribe(Events.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE,e=>show(e.participants));
+    window.__discordActivityReady=true;
+  }catch(e){window.__discordActivityError=String(e);console.warn('Discord SDK unavailable',e);}})();
+}
+</script>
+</body></html>

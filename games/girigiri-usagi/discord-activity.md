@@ -26,3 +26,28 @@
 ## 未確認点
 - Discord実機で開けるか、参加者名が出るか（ポータル登録後に確認）
 - 認証なしで参加者名が取れるか（取れなければ人数表示か非表示にフォールバック済み）
+
+## 登録完了（2026-12-27）
+- アプリ名「らびっと🐰ゲーム工房」、Application ID 1586448517436809339
+- Activities有効、URL Mappings `/`→rabbit-nft.github.io/rabii-night-game-workshop/games/girigiri-usagi、`/cdn`→cdn.jsdelivr.net、Installation（User/Guild）両方有効
+- activity.html の DISCORD_CLIENT_ID をにゃむのものから 1586448517436809339 へ差し替え済み
+
+## 試し方
+1. Discordで自分のサーバーのボイスチャンネルに入る
+2. アクティビティ（ロケットのアイコン）→「らびっと🐰ゲーム工房」を選ぶ
+3. 開いたらギリギリうさぎが遊べるか、上部に参加者名が出るか確認
+- 招待リンク形式（公式）: https://discord.com/activities/1586448517436809339
+- 未検証アプリの間は、開けるのは開発者本人・チーム・招待したApp Testers（最大50人）まで。一般公開にはDiscordの認証（verification）が要る
+
+## 棚方式へ切り替え（2026-12-27 らびっと🐰承認「そうしたい」）
+- 1つのアクティビティで複数ゲーム/ツールを選べる棚方式。入口は工房トップ（棚）index.html
+- 棚: ギリギリうさぎ／ねむり番犬のよるニンジン／ぐらぐらケーキ積み／うさぎ捕獲／SEポン出し工房（公開済み5件）。縦画面前提、右上Discord小窓を避ける余白、タップはtouchstart/pointerdown/click全部、参加者名表示は棚でも維持（frame_id等はリンクへ引き継ぐ）
+- 各ゲーム/ツールに「← 棚へ戻る」（左下、相対パス ../../＋クエリ引き継ぎ）
+- ゲーム内リンクは相対パスのみなので、Discord内でもプロキシ経由で通る形
+
+### ポータルで必要な変更（ブラウザ担当）
+URL Mappings の `/` を次へ変更する（`/cdn` はそのまま）:
+- 変更前: Prefix `/` → Target `rabbit-nft.github.io/rabii-night-game-workshop/games/girigiri-usagi`
+- 変更後: Prefix `/` → Target `rabbit-nft.github.io/rabii-night-game-workshop`
+- Prefix `/cdn` → Target `cdn.jsdelivr.net`（変更なし）
+手順: Developer Portal → アプリ「らびっと🐰ゲーム工房」(1586448517436809339) → Activities → URL Mappings → `/` のTargetを上記へ書き換えて保存 → ボイスチャンネルでアクティビティを開き、棚が出るか・各ゲームへ行って戻れるか・参加者名が出るか確認
