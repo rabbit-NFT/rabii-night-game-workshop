@@ -3,9 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>ぐらぐらケーキ積み</title>
 <style>body{margin:0;background:#3a2430;display:flex;flex-direction:column;align-items:center;font-family:sans-serif}
-canvas{width:min(100vw,960px);height:auto;touch-action:manipulation}
+canvas{width:min(100vw,960px);height:auto;touch-action:none}
+@media (max-aspect-ratio:1/1){canvas{margin-top:30vh}} /* 小窓ゾーン回避 */
 #bar{color:#ffe9bd;font-weight:700;padding:8px}</style></head>
-<body><canvas id="cv" width="960" height="600"></canvas><div id="bar">「つむ」で高得点、崩れる前に「やめる」</div>
+<body><canvas id="cv" width="960" height="600"></canvas>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
@@ -97,17 +98,17 @@ function draw(){
   // ぐらぐらゲージ
   const w=Math.min(1,wobble());
   ctx.fillStyle='rgba(0,0,0,.55)';rr(600,60,340,62,14);ctx.fill();
-  ctx.fillStyle='#ffe9bd';ctx.font='bold 26px sans-serif';ctx.fillText('ぐらぐら',618,100);
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 26px sans-serif';ctx.fillText('〰',618,100);
   ctx.fillStyle='#3a2c18';rr(730,76,190,26,12);ctx.fill();
   ctx.fillStyle=w>0.65?'#ff5a4d':w>0.35?'#ffb020':'#7ec850';rr(730,76,Math.max(10,190*w),26,12);ctx.fill();
-  if(w>0.65&&collapsed===0){ctx.fillStyle='#ff5a4d';ctx.font='bold 22px sans-serif';ctx.fillText('あぶない！',800,58);}
+  if(w>0.65&&collapsed===0){ctx.fillStyle='#ff5a4d';ctx.font='bold 22px sans-serif';ctx.fillText('⚠',800,58);}
   // HUD
   ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,470,64,16);ctx.fill();
   ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
-  ctx.fillText('合計 '+total+'点',34,56);
-  ctx.fillText('いま '+unbanked+'点（'+layers.length+'段）',215,56);
+  ctx.fillText('⭐ '+total,34,56);
+  ctx.fillText('🎂 '+unbanked+'（'+layers.length+'）',215,56);
   ctx.font='bold 24px sans-serif';ctx.fillStyle='#fff';
-  ctx.fillText(round+' / 3回目　つぎ +'+(20+layers.length*15)+'点',34,112);
+  ctx.fillText(round+' / 3　+'+(20+layers.length*15),34,112);
   if(msgT>0&&bankFx<=0){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=8;
     ctx.font='bold 46px sans-serif';ctx.textAlign='center';
     ctx.strokeText(msg,480,168);ctx.fillText(msg,480,168);ctx.textAlign='left';}
@@ -115,32 +116,33 @@ function draw(){
   const pulse=popT>0?1+popT*0.12:1;
   ctx.save();ctx.translate(285,553);ctx.scale(pulse,pulse);
   ctx.fillStyle='#ff7eb0';rr(-165,-33,330,66,18);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.fillText('つむ！',0,12);ctx.restore();
+  ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.font='bold 44px sans-serif';ctx.fillText('🎂',0,16);ctx.restore();
   ctx.fillStyle=layers.length?'#2e9e5b':'#6b8f74';rr(510,520,330,66,18);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';
-  ctx.fillText('やめる（確定）',675,565);ctx.textAlign='left';
+  ctx.font='bold 44px sans-serif';ctx.fillText('✋',675,572);ctx.textAlign='left';
   ctx.restore();
   if(state==='title'||state==='end'){ctx.fillStyle='rgba(40,18,30,.86)';ctx.fillRect(0,0,960,600);
     ctx.fillStyle='#ffe9bd';ctx.textAlign='center';
     ctx.font='bold 60px sans-serif';ctx.fillText(state==='title'?'ぐらぐらケーキ積み':'おわり！ 合計 '+total+'点',480,196);
     ctx.font='bold 32px sans-serif';ctx.fillStyle='#fff';
-    ctx.fillText(state==='title'?'積むほど高得点。崩れる前にやめて持ち帰れ！':'もう一回やる？ タップで再開',480,262);
+    ctx.fillText(state==='title'?'🎂 つむ　✋ やめる':'↻',480,262);
     if(state==='title'){ctx.font='bold 28px sans-serif';ctx.fillStyle='#ffd94d';
-      ctx.fillText('つむ＝点が増える　やめる＝確定　崩れたら0点',480,330);
-      ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';ctx.fillText('タップでスタート（3回勝負）',480,404);}
+      
+      ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';ctx.font='bold 64px sans-serif';ctx.fillText('▶',480,420);}
     if(state==='end'){ctx.font='bold 30px sans-serif';
       reviews.forEach((r,i)=>{ctx.fillStyle=results[i]===0?'#ff9a8a':'#c9f2c0';
         ctx.fillText((i+1)+'回目: '+r,480,336+i*52);});
       ctx.fillStyle='#ffd94d';ctx.font='bold 34px sans-serif';
-      ctx.fillText('みんななら何段でやめる？',480,520);}
+      }
     ctx.textAlign='left';}
 }
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+let __lastTap=0;const __onTap=e=>{const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
   if(state!=='play'){startGame();return;}
-  if(y>520&&x>510)bank();else stack();});
+  if(y>520&&x>510)bank();else stack();};
+['touchstart','pointerdown','click'].forEach(ev=>cv.addEventListener(ev,e=>{const n=Date.now();if(n-__lastTap<350)return;__lastTap=n;if(e.cancelable)e.preventDefault();__onTap(e.touches?e.touches[0]:e);},{passive:false}));
 if(DEMO)setTimeout(startGame,600);
 if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
@@ -173,4 +175,12 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
-</body></html>
+<style>/* Discord小窓・プレイ邪魔対策(2026-12-27): プレイ中は小さな半透明アイコンだけ */
+body[data-screen="play"] #copyGameLink,body[data-screen="play"] #backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.45;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
+body[data-screen="play"] #copyGameLink{left:auto!important;right:10px;bottom:44px!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #copyGameLink::before{content:"🔗";font-size:18px}
+body[data-screen="play"] #backShelf::before{content:"←";font-size:20px;font-weight:800}
+</style><script>setInterval(()=>{try{document.body.dataset.screen=(typeof state!=='undefined'?state:'');}catch(e){}},200);</script><style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+#copyGameLink{left:auto!important;right:10px;bottom:44px!important}
+#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style></body></html>

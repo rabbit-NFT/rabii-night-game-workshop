@@ -3,10 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>ねむり番犬のよるニンジン｜ラビィの夜のゲーム工房 第3回</title>
 <style>body{margin:0;background:#141c3a;display:flex;flex-direction:column;align-items:center;font-family:sans-serif}
-canvas{width:min(100vw,960px);height:auto;touch-action:manipulation}
+canvas{width:min(100vw,960px);height:auto;touch-action:none}
+@media (max-aspect-ratio:1/1){canvas{margin-top:30vh}} /* 小窓ゾーン回避 */
 #bar{color:#ffe9bd;font-weight:700;padding:8px;text-align:center}</style></head>
 <body><canvas id="cv" width="960" height="600"></canvas>
-<div id="bar">タップでニンジンをぬく！　起きる前に「もちかえる」で確定。欲張ると全没収！</div>
+
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
@@ -112,7 +113,7 @@ function draw(){ ctx.save();
     ctx.fillText('起きた！！',540,176);}
   // いびきゲージ
   ctx.fillStyle='rgba(0,0,0,.55)';rr(478,56,424,56,14);ctx.fill();
-  ctx.fillStyle='#ffe9bd';ctx.font='bold 25px sans-serif';ctx.fillText('起きるまで',494,93);
+  ctx.fillStyle='#ffe9bd';ctx.font='bold 25px sans-serif';ctx.fillText('💤',494,93);
   ctx.fillStyle='#3a2c18';rr(642,71,242,26,12);ctx.fill();
   const frac=awake?0:Math.max(0,wakeIn/wakeTotal);
   ctx.fillStyle=frac<0.22?'#ff5a4d':'#ffd94d';if(frac>0.01){rr(642,71,242*frac,26,12);ctx.fill();}
@@ -138,16 +139,16 @@ function draw(){ ctx.save();
   // HUD
   ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,452,64,16);ctx.fill();
   ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
-  ctx.fillText('合計 '+total+'点',34,57);
-  ctx.fillText('いま '+unbanked+'点（'+pulls+'本）',216,57);
-  ctx.font='bold 24px sans-serif';ctx.fillText(round+' / 3回目',34,112);
+  ctx.fillText('⭐ '+total,34,57);
+  ctx.fillText('🥕 '+unbanked+'（'+pulls+'）',216,57);
+  ctx.font='bold 24px sans-serif';ctx.fillText(round+' / 3',34,112);
   if(msgT>0&&phase==='play'){ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.textAlign='center';
     ctx.fillText(msg,480,158);ctx.textAlign='left';}
   // ボタン
   ctx.fillStyle=phase==='play'?'#f47b20':'#8a6a4a';rr(120,518,330,68,18);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 37px sans-serif';ctx.textAlign='center';ctx.fillText('ぬく！',285,564);
+  ctx.fillStyle='#fff';ctx.font='bold 37px sans-serif';ctx.textAlign='center';ctx.font='bold 44px sans-serif';ctx.fillText('🥕',285,572);
   ctx.fillStyle=(phase==='play'&&awakeT<=0)?'#2e9e5b':'#5a7a63';rr(510,518,330,68,18);ctx.fill();
-  ctx.fillStyle='#fff';ctx.fillText('もちかえる',675,564);ctx.textAlign='left';
+  ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText('🧺',675,572);ctx.textAlign='left';
   // 幕間バナー（確定／全没収）
   if(phase==='banked'||phase==='caught'){
     const pop=1+0.18*Math.exp(-phaseT*6);
@@ -164,24 +165,25 @@ function draw(){ ctx.save();
     ctx.fillText(state==='title'?'ねむり番犬のよるニンジン':'おわり！ 合計 '+total+'点',480,214);
     ctx.font='bold 30px sans-serif';ctx.fillStyle='#fff';
     if(state==='title'){
-      ctx.fillText('寝てる間にぬいて、起きる前に持ち帰れ！',480,282);
-      ctx.fillText('抜くほど点が増える。でも欲張ると全没収！',480,330);
-      ctx.fillStyle='#ffd94d';ctx.fillText('タップでスタート（3回勝負）',480,404);
+      ctx.fillText('🥕 ぬく　🧺 もちかえる',480,300);
+      
+      ctx.fillStyle='#ffd94d';ctx.font='bold 64px sans-serif';ctx.fillText('▶',480,420);
     }else{
       ctx.fillText('記録: '+results.join('点 / ')+'点',480,288);
       ctx.fillStyle='#ffd94d';ctx.font='bold 27px sans-serif';
       ctx.fillText(reflection(),480,352);
       ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
-      ctx.fillText('もう一回やる？ タップで再開',480,424);
+      ctx.font='bold 56px sans-serif';ctx.fillText('↻',480,440);
     }
     ctx.textAlign='left';}
   ctx.restore();}
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();
+let __lastTap=0;const __onTap=e=>{const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
   if(state!=='play'){startGame();return;}
-  if(y>500&&x>510)bank();else pull();});
+  if(y>500&&x>510)bank();else pull();};
+['touchstart','pointerdown','click'].forEach(ev=>cv.addEventListener(ev,e=>{const n=Date.now();if(n-__lastTap<350)return;__lastTap=n;if(e.cancelable)e.preventDefault();__onTap(e.touches?e.touches[0]:e);},{passive:false}));
 if(DEMO)setTimeout(startGame,600);
 if(DEMO&&params.get('record')==='1'&&cv.captureStream&&window.MediaRecorder){try{
   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',videoBitsPerSecond:6000000});
@@ -213,4 +215,12 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
-</body></html>
+<style>/* Discord小窓・プレイ邪魔対策(2026-12-27): プレイ中は小さな半透明アイコンだけ */
+body[data-screen="play"] #copyGameLink,body[data-screen="play"] #backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.45;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
+body[data-screen="play"] #copyGameLink{left:auto!important;right:10px;bottom:44px!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #copyGameLink::before{content:"🔗";font-size:18px}
+body[data-screen="play"] #backShelf::before{content:"←";font-size:20px;font-weight:800}
+</style><script>setInterval(()=>{try{document.body.dataset.screen=(typeof state!=='undefined'?state:'');}catch(e){}},200);</script><style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+#copyGameLink{left:auto!important;right:10px;bottom:44px!important}
+#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style></body></html>

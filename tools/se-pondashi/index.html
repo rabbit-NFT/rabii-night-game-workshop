@@ -53,6 +53,9 @@
       margin: 0 auto;
       padding: 14px 12px 48px;
     }
+    @media (max-aspect-ratio:1/1){ .app{padding-top:30vh} } /* 小窓ゾーン回避 */
+    .app-unused{
+    }
 
     /* ヘッダー */
     .header {
@@ -1926,5 +1929,8 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
-</body>
+<style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
+#copyGameLink{left:auto!important;right:10px;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+#backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style><style>.header-note,.selected-desc,.cat-desc,.brand-sub,.local-badge{display:none!important}</style></body>
 </html>

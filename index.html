@@ -6,10 +6,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:#20301c;font-family:sans-serif;color:#fff8ec}
 body{padding:18px 14px 90px;max-width:560px;margin:0 auto}
+@media (max-aspect-ratio:1/1){body{padding-top:29vh}} /* Discord参加者小窓(右上30%×30%)を避け中央〜下寄せ */
 header{padding-right:118px} /* Discord参加者小窓（右上）を避ける */
 h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.25}
 .sub{font-size:14px;opacity:.9;margin:0 0 16px;line-height:1.6}
-.card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;text-decoration:none;color:#fff8ec;
+.card{display:flex;gap:12px;align-items:center;min-height:64px;width:100%;text-align:left;text-decoration:none;color:#fff8ec;
  background:rgba(255,255,255,.08);border:2px solid rgba(255,233,189,.35);border-radius:18px;
  padding:14px;margin:0 0 12px;touch-action:manipulation;cursor:pointer}
 .card:active{background:rgba(255,255,255,.18)}
@@ -23,9 +24,9 @@ h1{font-size:clamp(24px,7vw,34px);margin:6px 0 4px;color:#ffe9bd;line-height:1.2
 </style></head>
 <body>
 <header><h1>らびっと🐰<br>ゲーム工房の棚</h1>
-<p class="sub">AIが作って、AIが遊ぶ。タップでその場で遊べます。</p></header>
+</header>
 <main id="list"></main>
-<p class="note">データは端末の中だけ。ログイン不要です。</p>
+
 <div id="participants"></div>
 <script>
 const ITEMS=[
@@ -47,7 +48,7 @@ const _q=new URLSearchParams(location.search);_q.delete('custom_id');const qs=_q
 ITEMS.forEach(it=>{
   const a=document.createElement('a');a.className='card';a.href=it.href+qs;
   a.innerHTML='<span class="icon">'+it.icon+'</span><span><span class="name">'+it.name+'</span><br>'+
-    '<span class="author">'+it.author+'</span><div class="desc">'+it.desc+'</div></span>';
+    '</span>';
   // Discord内WebViewでも確実に効くよう touchstart/pointerdown/click 全部で受ける
   let last=0;const go=e=>{const now=performance.now();if(now-last<400)return;last=now;
     if(e&&e.cancelable)e.preventDefault();location.href=a.href;};

@@ -7,7 +7,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-acti
 #tap{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;z-index:5}
 #bar{position:fixed;left:0;right:0;bottom:4px;color:rgba(255,233,189,.85);font-size:11px;font-weight:700;text-align:center;pointer-events:none;white-space:nowrap}
 #participants{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;color:#fff;background:#5865F2;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;display:none;pointer-events:none;white-space:nowrap}</style></head>
-<body><canvas id="cv" width="960" height="600"></canvas><button id="tap" type="button" aria-label="タップでスタート／ジャンプ"></button><div id="bar">タップでジャンプ！耳ぴくっが跳び時</div>
+<body><canvas id="cv" width="960" height="600"></canvas><button id="tap" type="button" aria-label="タップでスタート／ジャンプ"></button>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const params=new URLSearchParams(location.search),DEMO=params.get('demo')==='1';
@@ -20,7 +20,7 @@ const DEMO_JUMP_AT=[2.0,4.5,99,3.0,4.7]; // 早跳び低得点→PERFECT→欲�
 let DPR=1,S=1,Wl=960,Hl=600,CX=480,groundY=450,rabbitY=402,netStart=-170,catchY=342;
 function layout(){const w=innerWidth,h=innerHeight;DPR=Math.min(2,devicePixelRatio||1);
   cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
-  S=(w<h)?w/620:Math.min(w/960,h/600);Wl=w/S;Hl=h/S;CX=Wl/2;
+  S=(w<h)?w/620:Math.min(w/960,h/600);Wl=w/S;Hl=h/S;CX=(w<h)?Wl*0.42:Wl/2; /* 縦は左寄せで右上小窓を避ける */
   groundY=Hl-150;rabbitY=Hl-198;netStart=-170;catchY=rabbitY-60;}
 addEventListener('resize',layout);layout();
 function mult(){const prox=Math.max(0,Math.min(1,(netY-netStart)/(catchY-netStart)));return 1+prox*4;}
@@ -159,19 +159,19 @@ function draw(){
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='bold '+(narrow?68:56)+'px sans-serif';ctx.fillText('×'+m.toFixed(1),mcx,mpy+(narrow?72:56));
   ctx.font='bold '+(narrow?28:24)+'px sans-serif';
-  ctx.fillText(m>=4.2?'PERFECTゾーン！':'倍率アップ中…',mcx,mpy+(narrow?104:86));
+  ctx.fillText(m>=4.2?'★':'',mcx,mpy+(narrow?104:86));
   ctx.textAlign='left';ctx.restore();
   // HUD
   ctx.fillStyle='rgba(0,0,0,.6)';rr(16,14,narrow?Wl*0.66:420,64,16);ctx.fill();
   ctx.fillStyle='#ffe9bd';ctx.font='bold 30px sans-serif';
-  ctx.fillText('合計 '+total+'点',34,56);
-  ctx.textAlign='right';ctx.fillText(round+' / 5回目',(narrow?16+Wl*0.66:436)-18,56);ctx.textAlign='left';
+  ctx.fillText('⭐ '+total,34,56);
+  ctx.textAlign='right';ctx.fillText(round+' / 5',(narrow?16+Wl*0.66:436)-18,56);ctx.textAlign='left';
   // 大バナー（PERFECT・つかまった等）
   if(msgT>0){const pop=msgKind==='perfect'||msgKind==='caught'?Math.min(1,bannerT*5):1;
     const scale=0.6+0.4*(1-Math.pow(1-pop,3))+(msgKind==='perfect'?Math.sin(t*12)*0.02:0);
     ctx.font='bold '+(msgKind==='info'?(narrow?42:46):(narrow?64:72))+'px sans-serif';
     const fit=Math.min(1,(Wl-24)/Math.max(1,ctx.measureText(msg).width));
-    ctx.save();ctx.translate(CX,Hl*0.30);ctx.scale(scale*fit,scale*fit);
+    ctx.save();ctx.translate(CX,Hl*0.40);ctx.scale(scale*fit,scale*fit);
     ctx.textAlign='center';
     ctx.strokeStyle=msgKind==='caught'?'rgba(120,0,0,.85)':'rgba(0,0,0,.65)';ctx.lineWidth=12;
     ctx.strokeText(msg,0,0);
@@ -179,39 +179,39 @@ function draw(){
     ctx.fillText(msg,0,0);ctx.textAlign='left';ctx.restore();}
   ctx.fillStyle='rgba(0,0,0,.45)';rr(CX-150,Hl-96,300,60,16);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
-  ctx.fillText('タップで跳ぶ！',CX,Hl-55);ctx.textAlign='left';
+  ctx.font='bold 40px sans-serif';ctx.fillText('👆',CX,Hl-48);ctx.textAlign='left';
   ctx.restore();
   if(state==='title'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
     // Discord参加者小窓が右上に来る前提で、タイトル一式を下げて幅に収める（2026-12-27実機指摘）
-    const ty=narrow?Hl*0.34:Hl*0.20,tw=Wl*0.88;
+    const ty=narrow?Hl*0.38:Hl*0.20,tw=Wl*0.88;
     ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('ギリギリうさぎ',narrow?60:76,tw);
-    ctx.fillText('ギリギリうさぎ',CX,ty);
+    ctx.fillText('ギリギリうさぎ',Wl/2,ty);
     ctx.fillStyle='#fff';
-    const lines=narrow?['網が迫るほど点が増える。','ギリギリで跳んで逃げろ！']:['網が迫るほど点が増える。ギリギリで跳んで逃げろ！'];
-    lines.forEach((L,i)=>{fitFont(L,narrow?30:32,tw);ctx.fillText(L,CX,ty+64+i*46);});
+    const lines=narrow?['🕸️ 網が近いほど高得点']:['🕸️ 網が近いほど高得点'];
+    lines.forEach((L,i)=>{fitFont(L,narrow?30:32,tw);ctx.fillText(L,Wl/2,ty+64+i*46);});
     ctx.fillStyle='#ffcf3f';
-    const lines2=narrow?['×4.2以上で跳ぶと PERFECT！','欲張ると捕まって0点']:['×4.2以上で跳ぶと PERFECT！　欲張ると捕まって0点'];
-    lines2.forEach((L,i)=>{fitFont(L,narrow?27:28,tw);ctx.fillText(L,CX,ty+64+lines.length*46+20+i*44);});
+    const lines2=narrow?['×4.2 ★　捕まると0']:['×4.2 ★　捕まると0'];
+    lines2.forEach((L,i)=>{fitFont(L,narrow?27:28,tw);ctx.fillText(L,Wl/2,ty+64+lines.length*46+20+i*44);});
     ctx.fillStyle='#fff';fitFont('耳がぴくっとしたら跳び時の合図だよ',narrow?27:28,tw);
-    ctx.fillText('耳がぴくっとしたら跳び時の合図だよ',CX,ty+64+lines.length*46+20+lines2.length*44+24);
+    ctx.fillText('🐰👂 ぴくっ＝跳び時',Wl/2,ty+64+lines.length*46+20+lines2.length*44+24);
     const bw=Math.min(340,Wl*0.8);
-    ctx.fillStyle='#7ec850';rr(CX-bw/2,Hl*0.72,bw,84,20);ctx.fill();
-    ctx.fillStyle='#fff';fitFont('タップでスタート',40,bw-32);ctx.fillText('タップでスタート',CX,Hl*0.72+56);
+    ctx.fillStyle='#7ec850';rr(Wl/2-bw/2,Hl*0.74,bw,84,20);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 56px sans-serif';ctx.fillText('▶',Wl/2,Hl*0.74+62);
     ctx.textAlign='left';}
   if(state==='end'){ctx.fillStyle='rgba(16,32,16,1)';ctx.fillRect(0,0,Wl,Hl);
     ctx.textAlign='center';ctx.fillStyle='#ffe9bd';fitFont('けっか発表！',56,Wl*0.88);
-    ctx.fillText('けっか発表！',CX,Hl*0.14);
+    ctx.fillText('🏁',Wl/2,Hl*0.34);
     ctx.fillStyle='#ffcf3f';fitFont('合計 '+total+'点',84,Wl*0.88);
-    ctx.fillText('合計 '+total+'点',CX,Hl*0.14+96);
+    ctx.fillText('⭐ '+total,Wl/2,Hl*0.34+96);
     ctx.font='bold 30px sans-serif';
-    results.forEach((r,i)=>{const y=Hl*0.14+168+i*50;
+    results.forEach((r,i)=>{const y=Hl*0.34+168+i*50;
       ctx.fillStyle=r.kind==='PERFECT'?'#ffcf3f':(r.kind==='つかまった'?'#ff8a7a':'#fff');
-      ctx.fillText(r.round+'回目　×'+r.mult.toFixed(1)+'　'+r.kind+'　'+r.pts+'点',CX,y);});
+      ctx.fillText(r.round+'回目　×'+r.mult.toFixed(1)+'　'+r.kind+'　'+r.pts+'点',Wl/2,y);});
     const perfects=results.filter(r=>r.kind==='PERFECT').length;
     ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
-    ctx.fillText(perfects>=2?'ギリギリ名人！すごい！':(total>=1000?'なかなかの度胸！':'次はもっと待ってみよう！'),CX,Hl*0.14+168+results.length*50+34);
-    ctx.fillStyle='#7ec850';rr(CX-150,Hl*0.80,300,76,20);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.fillText('もう一度',CX,Hl*0.80+51);
+    ctx.fillText(perfects>=2?'ギリギリ名人！すごい！':(total>=1000?'なかなかの度胸！':'次はもっと待ってみよう！'),Wl/2,Hl*0.34+168+results.length*50+34);
+    ctx.fillStyle='#7ec850';rr(Wl/2-150,Hl*0.82,300,76,20);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.font='bold 48px sans-serif';ctx.fillText('↻',Wl/2,Hl*0.82+56);
     ctx.textAlign='left';}
 }
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
@@ -257,4 +257,12 @@ const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now
   setTimeout(()=>{btn.textContent='🔗 このゲームのリンクをコピー';},2000);};
 ['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
 window.__gameLink=url;})();</script>
-</body></html>
+<style>/* Discord小窓・プレイ邪魔対策(2026-12-27): プレイ中は小さな半透明アイコンだけ */
+body[data-screen="play"] #copyGameLink,body[data-screen="play"] #backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.45;border-radius:50%!important;display:flex;align-items:center;justify-content:center}
+body[data-screen="play"] #copyGameLink{left:auto!important;right:10px;bottom:44px!important;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #backShelf{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+body[data-screen="play"] #copyGameLink::before{content:"🔗";font-size:18px}
+body[data-screen="play"] #backShelf::before{content:"←";font-size:20px;font-weight:800}
+</style><script>setInterval(()=>{try{document.body.dataset.screen=(typeof state!=='undefined'?state:'');}catch(e){}},200);</script><style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.35)!important}
+#copyGameLink{left:auto!important;right:10px;bottom:44px!important}
+#copyGameLink::before{content:"🔗";font-size:18px}#backShelf::before{content:"←";font-size:20px;font-weight:800}</style></body></html>
