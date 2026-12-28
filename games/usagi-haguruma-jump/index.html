@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>うさぎと歯車の欲張りジャンプ</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #211d35;
+    font-family: system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+  }
+  body {
+    display: grid;
+    place-items: center;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, 56.25vh);
+    height: min(100vh, 177.7778vw);
+    max-width: 450px;
+    max-height: 800px;
+    overflow: hidden;
+    background: #fff3dd;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+  }
+  #download {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #fff;
+    color: #3a2850;
+    font-weight: 800;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 3px 12px #0004;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="450" height="800" aria-label="うさぎと歯車の欲張りジャンプ"></canvas>
+  <a id="download" download="usagi-gears.webm">録画をダウンロード</a>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+/* JemiiSE: ジェミィ(Gemini)設計のSEをWebAudioで再現するスニペット (2026-12-27)
+   設計原文: se/verbatim.md / 数値: se/design.json / WAV版: se/claudie/*.wav, se/chappy/*.wav
+   使い方: JemiiSE.init() をタップ等のユーザー操作の中で1回呼ぶ。
+           JemiiSE.play('claudie','start') / JemiiSE.play('chappy','coin30')
+           JemiiSE.claudieJump(抱えた本数) / JemiiSE.claudieCarrot(取得後の本数) はジェミィ指定の変化付き。 */
+window.JemiiSE = (() => {
+  const DESIGN = {"claudie": [{"id": "start", "duration": 0.65, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 2400, "offset": 0, "dur": 0.035, "gain": 0.14, "attack": 0.002}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.03, "dur": 0.11, "gain": 0.3, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0.03, "dur": 0.1, "gain": 0.12, "attack": 0.008}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.14, "dur": 0.11, "gain": 0.32, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 370, "freqEnd": 370, "offset": 0.14, "dur": 0.1, "gain": 0.12, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.25, "dur": 0.38, "gain": 0.34, "attack": 0.008}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.25, "dur": 0.4, "gain": 0.2, "attack": 0.01}, {"wave": "sawtooth", "freqStart": 440, "freqEnd": 440, "offset": 0.25, "dur": 0.3, "gain": 0.12, "attack": 0.01}]}, {"id": "jump", "duration": 0.22, "layers": [{"wave": "triangle", "freqStart": 330, "freqEnd": 660, "offset": 0, "dur": 0.18, "gain": 0.42, "attack": 0.004}, {"wave": "square", "freqStart": 494, "freqEnd": 880, "offset": 0, "dur": 0.07, "gain": 0.1, "attack": 0.003}, {"wave": "noise", "filter": "bandpass", "filterFreq": 1800, "offset": 0, "dur": 0.045, "gain": 0.14, "attack": 0.002}, {"wave": "sine", "freqStart": 660, "freqEnd": 1175, "offset": 0.02, "dur": 0.2, "gain": 0.14, "attack": 0.005}]}, {"id": "carrot", "duration": 0.24, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 2800, "offset": 0, "dur": 0.025, "gain": 0.1, "attack": 0.002}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0, "dur": 0.07, "gain": 0.32, "attack": 0.003}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.065, "dur": 0.175, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 1760, "freqEnd": 1760, "offset": 0.065, "dur": 0.12, "gain": 0.14, "attack": 0.004}]}, {"id": "bank", "duration": 0.78, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 2200, "offset": 0, "dur": 0.04, "gain": 0.16, "attack": 0.002}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.02, "dur": 0.08, "gain": 0.28, "attack": 0.004}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.09, "dur": 0.08, "gain": 0.28, "attack": 0.004}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.16, "dur": 0.07, "gain": 0.3, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.23, "dur": 0.55, "gain": 0.34, "attack": 0.005}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.23, "dur": 0.45, "gain": 0.22, "attack": 0.006}, {"wave": "square", "freqStart": 1480, "freqEnd": 1480, "offset": 0.25, "dur": 0.32, "gain": 0.08, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0.23, "dur": 0.38, "gain": 0.12, "attack": 0.01}]}, {"id": "warn", "duration": 0.42, "layers": [{"wave": "triangle", "freqStart": 831, "freqEnd": 831, "offset": 0, "dur": 0.11, "gain": 0.32, "attack": 0.003}, {"wave": "square", "freqStart": 1661, "freqEnd": 1661, "offset": 0, "dur": 0.06, "gain": 0.1, "attack": 0.002}, {"wave": "noise", "filter": "highpass", "filterFreq": 3200, "offset": 0, "dur": 0.025, "gain": 0.12, "attack": 0.002}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.2, "dur": 0.22, "gain": 0.36, "attack": 0.003}, {"wave": "square", "freqStart": 1760, "freqEnd": 1760, "offset": 0.2, "dur": 0.1, "gain": 0.12, "attack": 0.002}, {"wave": "noise", "filter": "highpass", "filterFreq": 3400, "offset": 0.2, "dur": 0.025, "gain": 0.12, "attack": 0.002}]}, {"id": "die", "duration": 0.72, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 1600, "offset": 0, "dur": 0.09, "gain": 0.26, "attack": 0.002}, {"wave": "sawtooth", "freqStart": 466, "freqEnd": 196, "offset": 0, "dur": 0.28, "gain": 0.24, "attack": 0.004}, {"wave": "triangle", "freqStart": 370, "freqEnd": 147, "offset": 0.04, "dur": 0.64, "gain": 0.32, "attack": 0.008}, {"wave": "noise", "filter": "lowpass", "filterFreq": 1100, "offset": 0.12, "dur": 0.55, "gain": 0.12, "attack": 0.015}, {"wave": "square", "freqStart": 220, "freqEnd": 140, "offset": 0.28, "dur": 0.44, "gain": 0.14, "attack": 0.01}]}, {"id": "success", "duration": 1.15, "layers": [{"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0, "dur": 0.13, "gain": 0.28, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0, "dur": 0.12, "gain": 0.11, "attack": 0.008}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.13, "dur": 0.13, "gain": 0.3, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 370, "freqEnd": 370, "offset": 0.13, "dur": 0.12, "gain": 0.11, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.26, "dur": 0.14, "gain": 0.32, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 440, "freqEnd": 440, "offset": 0.26, "dur": 0.13, "gain": 0.12, "attack": 0.008}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.4, "dur": 0.75, "gain": 0.32, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.4, "dur": 0.68, "gain": 0.2, "attack": 0.01}, {"wave": "sawtooth", "freqStart": 740, "freqEnd": 740, "offset": 0.4, "dur": 0.55, "gain": 0.1, "attack": 0.012}, {"wave": "triangle", "freqStart": 294, "freqEnd": 294, "offset": 0.4, "dur": 0.65, "gain": 0.14, "attack": 0.01}, {"wave": "sine", "freqStart": 1760, "freqEnd": 1760, "offset": 0.48, "dur": 0.52, "gain": 0.09, "attack": 0.012}]}], "chappy": [{"id": "start", "duration": 0.55, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 3200, "offset": 0, "dur": 0.025, "gain": 0.1, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0.02, "dur": 0.1, "gain": 0.32, "attack": 0.004}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0.02, "dur": 0.09, "gain": 0.16, "attack": 0.004}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.12, "dur": 0.1, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 494, "freqEnd": 494, "offset": 0.12, "dur": 0.09, "gain": 0.16, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.22, "dur": 0.33, "gain": 0.36, "attack": 0.005}, {"wave": "triangle", "freqStart": 1568, "freqEnd": 1568, "offset": 0.24, "dur": 0.28, "gain": 0.16, "attack": 0.006}, {"wave": "triangle", "freqStart": 784, "freqEnd": 784, "offset": 0.22, "dur": 0.28, "gain": 0.16, "attack": 0.005}]}, {"id": "jump", "duration": 0.19, "layers": [{"wave": "sine", "freqStart": 440, "freqEnd": 988, "offset": 0, "dur": 0.16, "gain": 0.42, "attack": 0.003}, {"wave": "triangle", "freqStart": 659, "freqEnd": 1319, "offset": 0.01, "dur": 0.18, "gain": 0.2, "attack": 0.004}, {"wave": "noise", "filter": "highpass", "filterFreq": 2600, "offset": 0, "dur": 0.03, "gain": 0.1, "attack": 0.002}]}, {"id": "coin10", "duration": 0.22, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 3600, "offset": 0, "dur": 0.02, "gain": 0.08, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.065, "gain": 0.34, "attack": 0.003}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.065, "dur": 0.155, "gain": 0.38, "attack": 0.003}, {"wave": "triangle", "freqStart": 1568, "freqEnd": 1568, "offset": 0.065, "dur": 0.11, "gain": 0.14, "attack": 0.004}]}, {"id": "coin30", "duration": 0.29, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 4000, "offset": 0, "dur": 0.025, "gain": 0.09, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.055, "gain": 0.3, "attack": 0.003}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.055, "dur": 0.055, "gain": 0.32, "attack": 0.003}, {"wave": "sine", "freqStart": 1568, "freqEnd": 1568, "offset": 0.11, "dur": 0.18, "gain": 0.36, "attack": 0.003}, {"wave": "triangle", "freqStart": 1175, "freqEnd": 1175, "offset": 0.11, "dur": 0.16, "gain": 0.2, "attack": 0.004}, {"wave": "square", "freqStart": 1976, "freqEnd": 1976, "offset": 0.13, "dur": 0.12, "gain": 0.08, "attack": 0.004}]}, {"id": "fail", "duration": 0.62, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 1900, "offset": 0, "dur": 0.06, "gain": 0.22, "attack": 0.002}, {"wave": "square", "freqStart": 659, "freqEnd": 523, "offset": 0, "dur": 0.11, "gain": 0.14, "attack": 0.003}, {"wave": "triangle", "freqStart": 587, "freqEnd": 196, "offset": 0.06, "dur": 0.48, "gain": 0.34, "attack": 0.005}, {"wave": "sine", "freqStart": 494, "freqEnd": 175, "offset": 0.12, "dur": 0.5, "gain": 0.22, "attack": 0.008}]}, {"id": "success", "duration": 1.05, "layers": [{"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.11, "gain": 0.3, "attack": 0.004}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0, "dur": 0.1, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.11, "dur": 0.11, "gain": 0.32, "attack": 0.004}, {"wave": "triangle", "freqStart": 494, "freqEnd": 494, "offset": 0.11, "dur": 0.1, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.22, "dur": 0.12, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.22, "dur": 0.11, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 1568, "freqEnd": 1568, "offset": 0.34, "dur": 0.71, "gain": 0.32, "attack": 0.006}, {"wave": "triangle", "freqStart": 1175, "freqEnd": 1175, "offset": 0.34, "dur": 0.64, "gain": 0.2, "attack": 0.006}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.34, "dur": 0.6, "gain": 0.16, "attack": 0.008}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0.34, "dur": 0.58, "gain": 0.12, "attack": 0.008}, {"wave": "square", "freqStart": 1976, "freqEnd": 1976, "offset": 0.42, "dur": 0.42, "gain": 0.06, "attack": 0.008}]}]};
+  let ac = null, noiseBuf = null;
+  function init(existing) {
+    try {
+      if (existing) ac = existing;
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      if (!noiseBuf) {
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        let s = 20261227;
+        for (let i = 0; i < d.length; i++) { s = (1664525 * s + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }
+      }
+    } catch (e) { /* 音が出ない環境でもゲームは止めない */ }
+    return ac;
+  }
+  function play(game, id, opts) {
+    opts = opts || {};
+    const se = (DESIGN[game] || []).find(x => x.id === id);
+    if (!se) return;
+    if (!ac) init();
+    if (!ac) return;
+    try {
+      if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime;
+      const pitchMul = opts.pitchMul || 1, durMul = opts.durMul || 1;
+      for (const L of se.layers) {
+        const start = t0 + L.offset * durMul, dur = L.dur * durMul;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(L.gain, start + Math.max(0.001, L.attack));
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        let node;
+        if (L.wave === 'noise') {
+          node = ac.createBufferSource(); node.buffer = noiseBuf; node.loop = true;
+          const f = ac.createBiquadFilter();
+          f.type = L.filter; f.frequency.value = Math.max(40, L.filterFreq + (opts.noiseFreqShift || 0)); f.Q.value = 0.7071;
+          node.connect(f); f.connect(g);
+        } else {
+          node = ac.createOscillator(); node.type = L.wave;
+          node.frequency.setValueAtTime(L.freqStart * pitchMul, start);
+          node.frequency.exponentialRampToValueAtTime(Math.max(20, L.freqEnd * pitchMul), start + dur);
+          node.connect(g);
+        }
+        g.connect(ac.destination);
+        node.start(start); node.stop(start + dur + 0.02);
+      }
+    } catch (e) { /* 同上 */ }
+  }
+  // ジェミィ指定: 抱えるほど低く・鈍く・長く (1本ごとに音程-6% 下限0.58 / ノイズ-120Hz 下限960Hz / 長さ+5% 上限1.35倍)
+  function claudieJump(carry) {
+    const n = Math.max(0, carry | 0);
+    play('claudie', 'jump', {
+      pitchMul: Math.max(0.58, 1 - 0.06 * n),
+      noiseFreqShift: Math.max(960, 1800 - 120 * n) - 1800,
+      durMul: Math.min(1.35, 1 + 0.05 * n)
+    });
+  }
+  // ジェミィ指定: 本数が増えるごとに半音上昇 (上限10本目 +9半音)
+  function claudieCarrot(n) {
+    const k = Math.min(9, Math.max(0, (n | 0) - 1));
+    play('claudie', 'carrot', { pitchMul: Math.pow(2, k / 12) });
+  }
+  return { init, play, claudieJump, claudieCarrot, DESIGN };
+})();
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const download = document.getElementById("download");
+  const params = new URLSearchParams(location.search);
+  const demo = params.get("demo") === "1";
+  const recordingRequested = params.get("record") === "1";
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const ground = 635;
+  const rabbitX = 105;
+  const gravity = 1900;
+  const jumpSpeed = 690;
+  const duration = 30;
+
+  let state = "title";
+  let elapsed = 0;
+  let score = 0;
+  let rabbitY = ground;
+  let rabbitVY = 0;
+  let objects = [];
+  let spawnTimer = 0;
+  let spawnCount = 0;
+  let flash = 0;
+  let lastTime = 0;
+  let recorder = null;
+  let chunks = [];
+  let recordingStarted = false;
+  let recordingFinished = false;
+  let finishRecordingAt = null;
+
+  // 自動テスト側から完了を確認できる。
+  window.__recordDone = false;
+
+  function roundedRect(x, y, w, h, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+  }
+
+  function text(value, x, y, size, color, align = "center", weight = 800) {
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.fillText(value, x, y);
+  }
+
+  function gear(x, y, radius, color, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const teeth = 10;
+    for (let i = 0; i < teeth * 4; i++) {
+      const a = i * Math.PI * 2 / (teeth * 4);
+      const r = (i % 4 === 1 || i % 4 === 2) ? radius : radius * 0.78;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff2d8";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.29, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRabbit(x, feetY) {
+    ctx.save();
+    ctx.translate(x, feetY);
+    const airborne = feetY < ground - 2;
+    ctx.fillStyle = "#64465c";
+    ctx.globalAlpha = 0.14;
+    ctx.beginPath();
+    ctx.ellipse(0, ground - feetY + 8, airborne ? 25 : 32, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 耳
+    ctx.fillStyle = "#fffaf1";
+    ctx.strokeStyle = "#674e64";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(-13, -70, 8, 28, -0.18, 0, Math.PI * 2);
+    ctx.ellipse(10, -72, 8, 29, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f4a9af";
+    ctx.beginPath();
+    ctx.ellipse(-13, -73, 3, 17, -0.18, 0, Math.PI * 2);
+    ctx.ellipse(10, -75, 3, 17, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 体と顔
+    ctx.fillStyle = "#fffaf1";
+    ctx.beginPath();
+    ctx.ellipse(0, -28, 27, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -50, 27, 23, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#503d50";
+    ctx.beginPath();
+    ctx.arc(-9, -52, 2.8, 0, Math.PI * 2);
+    ctx.arc(9, -52, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ef95a0";
+    ctx.beginPath();
+    ctx.arc(0, -44, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f6c1be";
+    ctx.beginPath();
+    ctx.ellipse(-16, -44, 5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(16, -44, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function reset() {
+    elapsed = 0;
+    score = 0;
+    rabbitY = ground;
+    rabbitVY = 0;
+    objects = [];
+    spawnTimer = 0.8;
+    spawnCount = 0;
+    flash = 0;
+    finishRecordingAt = null;
+    state = "playing";
+    JemiiSE.play("chappy", "start");
+  }
+
+  function jump() {
+    if (state === "playing" && rabbitY >= ground - 1) {
+      rabbitVY = -jumpSpeed;
+      JemiiSE.play("chappy", "jump");
+    }
+  }
+
+  function input() {
+    JemiiSE.init();
+    if (state === "title") {
+      reset();
+      if (recordingRequested) startRecording();
+    } else if (state === "playing") {
+      jump();
+    } else if (!demo) {
+      reset();
+    }
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    input();
+  });
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space" || e.code === "Enter") {
+      e.preventDefault();
+      input();
+    }
+  });
+
+  function spawn() {
+    // 赤い歯車は必ずジャンプで越えられる高さ。
+    const red = spawnCount % 3 === 2;
+    const high = !red && spawnCount % 3 === 1;
+    objects.push({
+      x: W + 35,
+      y: red ? ground - 24 : high ? ground - 125 : ground - 35,
+      radius: red ? 24 : 19,
+      kind: red ? "danger" : "coin",
+      points: high ? 30 : 10,
+      taken: false
+    });
+    spawnCount++;
+  }
+
+  function finish(success) {
+    if (state !== "playing") return;
+    state = success ? "success" : "failure";
+    JemiiSE.play("chappy", success ? "success" : "fail");
+    if (recordingRequested && recordingStarted && !recordingFinished) {
+      // 結果画面を録画に残す。
+      finishRecordingAt = performance.now() + 1600;
+    } else if (recordingRequested && !recordingStarted) {
+      window.__recordDone = true;
+    }
+  }
+
+  function update(dt) {
+    if (state !== "playing") return;
+    elapsed += dt;
+    flash = Math.max(0, flash - dt);
+
+    if (elapsed >= duration) {
+      elapsed = duration;
+      finish(true);
+      return;
+    }
+
+    const speed = 205 + elapsed * 1.2;
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawn();
+      spawnTimer += 1.15;
+    }
+
+    // デモは赤い歯車を見て自動ジャンプ。
+    if (demo && rabbitY >= ground - 1) {
+      const danger = objects.find(o =>
+        o.kind === "danger" &&
+        o.x > rabbitX &&
+        o.x - rabbitX < 85
+      );
+      if (danger) jump();
+    }
+
+    rabbitVY += gravity * dt;
+    rabbitY += rabbitVY * dt;
+    if (rabbitY > ground) {
+      rabbitY = ground;
+      rabbitVY = 0;
+    }
+
+    for (const o of objects) {
+      o.x -= speed * dt;
+      if (o.taken) continue;
+
+      // うさぎの体を円で近似。
+      const dx = o.x - rabbitX;
+      const dy = o.y - (rabbitY - 37);
+      const hitRadius = o.radius + 19;
+      if (dx * dx + dy * dy < hitRadius * hitRadius) {
+        if (o.kind === "danger") {
+          finish(false);
+          break;
+        }
+        o.taken = true;
+        score += o.points;
+        JemiiSE.play("chappy", o.points >= 30 ? "coin30" : "coin10");
+        flash = 0.22;
+      }
+    }
+    objects = objects.filter(o => o.x > -50 && !o.taken);
+  }
+
+  function background() {
+    ctx.fillStyle = "#fff3dd";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#ffe1bd";
+    ctx.beginPath();
+    ctx.arc(365, 135, 75, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#f6d3b4";
+    ctx.beginPath();
+    ctx.moveTo(0, 500);
+    ctx.quadraticCurveTo(100, 410, 215, 510);
+    ctx.quadraticCurveTo(330, 400, 450, 505);
+    ctx.lineTo(450, ground);
+    ctx.lineTo(0, ground);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#e5ad8e";
+    ctx.fillRect(0, ground, W, H - ground);
+    ctx.fillStyle = "#cb8c73";
+    ctx.fillRect(0, ground, W, 9);
+
+    // 動く地面の模様。
+    ctx.strokeStyle = "#d59b7e";
+    ctx.lineWidth = 3;
+    const offset = (elapsed * 90) % 80;
+    for (let x = -80; x < W + 80; x += 80) {
+      ctx.beginPath();
+      ctx.moveTo(x - offset, ground + 55);
+      ctx.lineTo(x + 30 - offset, ground + 55);
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    background();
+
+    for (const o of objects) {
+      gear(
+        o.x, o.y, o.radius,
+        o.kind === "danger" ? "#e9575e" : "#f2b33f",
+        elapsed * (o.kind === "danger" ? 2.5 : -2)
+      );
+      if (o.kind === "coin" && o.points === 30) {
+        text("+30", o.x, o.y - 35, 16, "#a96a20");
+      }
+    }
+    drawRabbit(rabbitX, rabbitY);
+
+    if (state === "playing" || state === "success" || state === "failure") {
+      roundedRect(18, 18, 145, 65, 18, "#fffaf2");
+      text("とくてん", 34, 37, 14, "#8e7181", "left");
+      text(String(score), 34, 61, 27, "#513d55", "left");
+
+      roundedRect(284, 18, 148, 65, 18, "#fffaf2");
+      text("のこり", 300, 37, 14, "#8e7181", "left");
+      text(`${Math.ceil(duration - elapsed)} 秒`, 300, 61, 27, "#513d55", "left");
+
+      if (flash > 0) {
+        text("いいね！", rabbitX, rabbitY - 125, 21, "#d99525");
+      }
+    }
+
+    if (state === "title") {
+      ctx.fillStyle = "#31213c99";
+      ctx.fillRect(0, 0, W, H);
+      roundedRect(25, 145, 400, 435, 30, "#fffaf2");
+      gear(77, 208, 27, "#f2b33f", 0.3);
+      gear(373, 208, 27, "#e9575e", -0.3);
+      text("うさぎと歯車の", 225, 205, 27, "#60415c");
+      text("欲張りジャンプ", 225, 247, 33, "#60415c");
+      text("タップで ジャンプ！", 225, 315, 24, "#60415c");
+      gear(100, 374, 18, "#f2b33f", 0);
+      text("あつめて得点", 130, 374, 20, "#60415c", "left");
+      gear(100, 420, 18, "#e9575e", 0);
+      text("ぶつかると失敗", 130, 420, 20, "#60415c", "left");
+      roundedRect(70, 475, 310, 65, 32, "#e96570");
+      text("タップしてスタート", 225, 507, 22, "#fff");
+    }
+
+    if (state === "success" || state === "failure") {
+      ctx.fillStyle = "#31213ca8";
+      ctx.fillRect(0, 0, W, H);
+      roundedRect(35, 215, 380, 345, 30, "#fffaf2");
+      text(state === "success" ? "せいこう！" : "しっぱい！",
+        225, 280, 38, state === "success" ? "#dd9c28" : "#e15e6c");
+      text(state === "success" ? "30秒 にげきった！" : "歯車にぶつかった！",
+        225, 330, 20, "#765d70");
+      text(`${score} 点`, 225, 390, 44, "#513d55");
+      if (!demo) {
+        roundedRect(90, 452, 270, 65, 32, "#e96570");
+        text("もう一度", 225, 484, 24, "#fff");
+      } else {
+        text("おつかれさま！", 225, 485, 20, "#765d70");
+      }
+    }
+  }
+
+  function startRecording() {
+    if (recordingStarted || recordingFinished) return;
+    if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
+      download.textContent = "このブラウザーは録画に対応していません";
+      download.removeAttribute("href");
+      download.style.display = "block";
+      window.__recordDone = true;
+      recordingFinished = true;
+      return;
+    }
+
+    try {
+      const stream = canvas.captureStream(30);
+      const choices = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+      const mimeType = choices.find(type => MediaRecorder.isTypeSupported(type));
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      chunks = [];
+      recorder.ondataavailable = event => {
+        if (event.data.size) chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        if (chunks.length) {
+          const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+          download.href = URL.createObjectURL(blob);
+          download.style.display = "block";
+        } else {
+          download.textContent = "録画データを作れませんでした";
+          download.removeAttribute("href");
+          download.style.display = "block";
+        }
+        recordingFinished = true;
+        window.__recordDone = true;
+      };
+      recorder.onerror = () => {
+        stream.getTracks().forEach(track => track.stop());
+        download.textContent = "録画中にエラーが発生しました";
+        download.removeAttribute("href");
+        download.style.display = "block";
+        recordingFinished = true;
+        window.__recordDone = true;
+      };
+      recorder.start();
+      recordingStarted = true;
+    } catch (error) {
+      download.textContent = "録画を開始できませんでした";
+      download.removeAttribute("href");
+      download.style.display = "block";
+      recordingFinished = true;
+      window.__recordDone = true;
+    }
+  }
+
+  function frame(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    update(dt);
+    render();
+
+    if (
+      finishRecordingAt !== null &&
+      now >= finishRecordingAt &&
+      recorder &&
+      recorder.state !== "inactive"
+    ) {
+      finishRecordingAt = null;
+      recorder.stop();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  render();
+  requestAnimationFrame(frame);
+
+  if (demo) {
+    reset();
+    if (recordingRequested) startRecording();
+  }
+})();
+</script>
+<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50" aria-label="棚へ戻る"></a>
+<script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
+<button id="copyGameLink" type="button" style="position:fixed;right:10px;bottom:44px;z-index:50;cursor:pointer" aria-label="このゲームのリンクをコピー"></button>
+<script>(()=>{const slug='usagi-haguruma-jump',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/games/usagi-haguruma-jump/';
+const inDiscord=new URLSearchParams(location.search).has('frame_id');
+const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
+const btn=document.getElementById('copyGameLink');let last=0;
+const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now;
+  if(e&&e.cancelable)e.preventDefault();e&&e.stopPropagation&&e.stopPropagation();
+  let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
+    try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
+  btn.style.opacity=ok?'1':'.3';setTimeout(()=>{btn.style.opacity='';},2000);};
+['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
+window.__gameLink=url;})();</script>
+<style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border:2px solid rgba(255,255,255,.8)!important;background-color:rgba(0,0,0,.35)!important;text-decoration:none}
+#copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E");background-size:20px;background-repeat:no-repeat;background-position:center}
+#backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E");background-size:20px;background-repeat:no-repeat;background-position:center}</style>
+</body>
+</html>

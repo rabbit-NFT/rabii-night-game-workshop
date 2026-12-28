@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>よくばりギアうさぎ</title>
+<style>
+html,body{margin:0;height:100%;background:#1b1430;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:absolute;left:0;top:0;touch-action:none}
+#rec{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:#ffcf4a;color:#2a1a00;font:bold 16px sans-serif;padding:12px 18px;border-radius:12px;text-decoration:none;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<a id="rec">録画をダウンロード</a>
+<script>
+(()=>{
+const W=360,H=640;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const Q=new URLSearchParams(location.search);
+const DEMO=Q.get('demo')==='1',REC=Q.get('record')==='1';
+const FONT='"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+let scale=1,ox=0,oy=0;
+function resize(){
+  const vw=innerWidth,vh=innerHeight;
+  if(REC){
+    cv.width=720;cv.height=1280;scale=2;ox=0;oy=0;
+    const s=Math.min(vw/720,vh/1280);
+    cv.style.width=(720*s)+'px';cv.style.height=(1280*s)+'px';
+    cv.style.left=((vw-720*s)/2)+'px';cv.style.top=((vh-1280*s)/2)+'px';
+    return;
+  }
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);
+  cv.style.width=vw+'px';cv.style.height=vh+'px';
+  scale=Math.min(cv.width/W,cv.height/H);
+  ox=(cv.width-W*scale)/2;oy=(cv.height-H*scale)/2;
+}
+addEventListener('resize',resize);resize();
+
+/* ---- 定数 ---- */
+const CX=180,CY=455,R=150,TOP=CY-R;
+const G=1900,V0=680;
+const N=14,STEP=Math.PI*2/N,GAME_T=30;
+const OFF=0.55*Math.PI-Math.PI/2;
+const jf=n=>Math.max(0.42,1-0.07*n);
+const hmax=n=>{const v=V0*jf(n);return v*v/(2*G)};
+const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
+const worldA=k=>k*STEP+OFF+theta;
+const relOf=k=>wrap(worldA(k)+Math.PI/2);
+
+/* ---- 状態 ---- */
+let state='title',t=0,time=0,score=0,carry=0,theta=0,omega=0.4,ry=0,vy=0,onGround=true,jumpBuf=0,shake=0;
+let deadT=0,deadRot=0,deadX=0,endT=0,titleT=0,result=null,warned=false,recStopped=false;
+let slots=[],pops=[],parts=[];
+let best=0;try{best=+localStorage.getItem('gearUsagiBest')||0}catch(e){}
+function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const rnd=DEMO?seeded(20261226):Math.random;
+const stars=[];for(let i=0;i<34;i++)stars.push([Math.random()*W,Math.random()*300,Math.random()*1.6+0.4,Math.random()*6]);
+
+/* ---- 音 ---- */
+let AC=null;
+function initAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();if(window.JemiiSE)JemiiSE.init(AC)}
+function beep(f,d,type,v,f2){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||0.06,n);g.gain.exponentialRampToValueAtTime(0.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+
+/* JemiiSE: ジェミィ(Gemini)設計のSEをWebAudioで再現するスニペット (2026-12-27)
+   設計原文: se/verbatim.md / 数値: se/design.json / WAV版: se/claudie/*.wav, se/chappy/*.wav
+   使い方: JemiiSE.init() をタップ等のユーザー操作の中で1回呼ぶ。
+           JemiiSE.play('claudie','start') / JemiiSE.play('chappy','coin30')
+           JemiiSE.claudieJump(抱えた本数) / JemiiSE.claudieCarrot(取得後の本数) はジェミィ指定の変化付き。 */
+window.JemiiSE = (() => {
+  const DESIGN = {"claudie": [{"id": "start", "duration": 0.65, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 2400, "offset": 0, "dur": 0.035, "gain": 0.14, "attack": 0.002}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.03, "dur": 0.11, "gain": 0.3, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0.03, "dur": 0.1, "gain": 0.12, "attack": 0.008}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.14, "dur": 0.11, "gain": 0.32, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 370, "freqEnd": 370, "offset": 0.14, "dur": 0.1, "gain": 0.12, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.25, "dur": 0.38, "gain": 0.34, "attack": 0.008}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.25, "dur": 0.4, "gain": 0.2, "attack": 0.01}, {"wave": "sawtooth", "freqStart": 440, "freqEnd": 440, "offset": 0.25, "dur": 0.3, "gain": 0.12, "attack": 0.01}]}, {"id": "jump", "duration": 0.22, "layers": [{"wave": "triangle", "freqStart": 330, "freqEnd": 660, "offset": 0, "dur": 0.18, "gain": 0.42, "attack": 0.004}, {"wave": "square", "freqStart": 494, "freqEnd": 880, "offset": 0, "dur": 0.07, "gain": 0.1, "attack": 0.003}, {"wave": "noise", "filter": "bandpass", "filterFreq": 1800, "offset": 0, "dur": 0.045, "gain": 0.14, "attack": 0.002}, {"wave": "sine", "freqStart": 660, "freqEnd": 1175, "offset": 0.02, "dur": 0.2, "gain": 0.14, "attack": 0.005}]}, {"id": "carrot", "duration": 0.24, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 2800, "offset": 0, "dur": 0.025, "gain": 0.1, "attack": 0.002}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0, "dur": 0.07, "gain": 0.32, "attack": 0.003}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.065, "dur": 0.175, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 1760, "freqEnd": 1760, "offset": 0.065, "dur": 0.12, "gain": 0.14, "attack": 0.004}]}, {"id": "bank", "duration": 0.78, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 2200, "offset": 0, "dur": 0.04, "gain": 0.16, "attack": 0.002}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.02, "dur": 0.08, "gain": 0.28, "attack": 0.004}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.09, "dur": 0.08, "gain": 0.28, "attack": 0.004}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.16, "dur": 0.07, "gain": 0.3, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.23, "dur": 0.55, "gain": 0.34, "attack": 0.005}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.23, "dur": 0.45, "gain": 0.22, "attack": 0.006}, {"wave": "square", "freqStart": 1480, "freqEnd": 1480, "offset": 0.25, "dur": 0.32, "gain": 0.08, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0.23, "dur": 0.38, "gain": 0.12, "attack": 0.01}]}, {"id": "warn", "duration": 0.42, "layers": [{"wave": "triangle", "freqStart": 831, "freqEnd": 831, "offset": 0, "dur": 0.11, "gain": 0.32, "attack": 0.003}, {"wave": "square", "freqStart": 1661, "freqEnd": 1661, "offset": 0, "dur": 0.06, "gain": 0.1, "attack": 0.002}, {"wave": "noise", "filter": "highpass", "filterFreq": 3200, "offset": 0, "dur": 0.025, "gain": 0.12, "attack": 0.002}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.2, "dur": 0.22, "gain": 0.36, "attack": 0.003}, {"wave": "square", "freqStart": 1760, "freqEnd": 1760, "offset": 0.2, "dur": 0.1, "gain": 0.12, "attack": 0.002}, {"wave": "noise", "filter": "highpass", "filterFreq": 3400, "offset": 0.2, "dur": 0.025, "gain": 0.12, "attack": 0.002}]}, {"id": "die", "duration": 0.72, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 1600, "offset": 0, "dur": 0.09, "gain": 0.26, "attack": 0.002}, {"wave": "sawtooth", "freqStart": 466, "freqEnd": 196, "offset": 0, "dur": 0.28, "gain": 0.24, "attack": 0.004}, {"wave": "triangle", "freqStart": 370, "freqEnd": 147, "offset": 0.04, "dur": 0.64, "gain": 0.32, "attack": 0.008}, {"wave": "noise", "filter": "lowpass", "filterFreq": 1100, "offset": 0.12, "dur": 0.55, "gain": 0.12, "attack": 0.015}, {"wave": "square", "freqStart": 220, "freqEnd": 140, "offset": 0.28, "dur": 0.44, "gain": 0.14, "attack": 0.01}]}, {"id": "success", "duration": 1.15, "layers": [{"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0, "dur": 0.13, "gain": 0.28, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 294, "freqEnd": 294, "offset": 0, "dur": 0.12, "gain": 0.11, "attack": 0.008}, {"wave": "triangle", "freqStart": 740, "freqEnd": 740, "offset": 0.13, "dur": 0.13, "gain": 0.3, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 370, "freqEnd": 370, "offset": 0.13, "dur": 0.12, "gain": 0.11, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.26, "dur": 0.14, "gain": 0.32, "attack": 0.006}, {"wave": "sawtooth", "freqStart": 440, "freqEnd": 440, "offset": 0.26, "dur": 0.13, "gain": 0.12, "attack": 0.008}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.4, "dur": 0.75, "gain": 0.32, "attack": 0.008}, {"wave": "triangle", "freqStart": 880, "freqEnd": 880, "offset": 0.4, "dur": 0.68, "gain": 0.2, "attack": 0.01}, {"wave": "sawtooth", "freqStart": 740, "freqEnd": 740, "offset": 0.4, "dur": 0.55, "gain": 0.1, "attack": 0.012}, {"wave": "triangle", "freqStart": 294, "freqEnd": 294, "offset": 0.4, "dur": 0.65, "gain": 0.14, "attack": 0.01}, {"wave": "sine", "freqStart": 1760, "freqEnd": 1760, "offset": 0.48, "dur": 0.52, "gain": 0.09, "attack": 0.012}]}], "chappy": [{"id": "start", "duration": 0.55, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 3200, "offset": 0, "dur": 0.025, "gain": 0.1, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0.02, "dur": 0.1, "gain": 0.32, "attack": 0.004}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0.02, "dur": 0.09, "gain": 0.16, "attack": 0.004}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.12, "dur": 0.1, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 494, "freqEnd": 494, "offset": 0.12, "dur": 0.09, "gain": 0.16, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.22, "dur": 0.33, "gain": 0.36, "attack": 0.005}, {"wave": "triangle", "freqStart": 1568, "freqEnd": 1568, "offset": 0.24, "dur": 0.28, "gain": 0.16, "attack": 0.006}, {"wave": "triangle", "freqStart": 784, "freqEnd": 784, "offset": 0.22, "dur": 0.28, "gain": 0.16, "attack": 0.005}]}, {"id": "jump", "duration": 0.19, "layers": [{"wave": "sine", "freqStart": 440, "freqEnd": 988, "offset": 0, "dur": 0.16, "gain": 0.42, "attack": 0.003}, {"wave": "triangle", "freqStart": 659, "freqEnd": 1319, "offset": 0.01, "dur": 0.18, "gain": 0.2, "attack": 0.004}, {"wave": "noise", "filter": "highpass", "filterFreq": 2600, "offset": 0, "dur": 0.03, "gain": 0.1, "attack": 0.002}]}, {"id": "coin10", "duration": 0.22, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 3600, "offset": 0, "dur": 0.02, "gain": 0.08, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.065, "gain": 0.34, "attack": 0.003}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.065, "dur": 0.155, "gain": 0.38, "attack": 0.003}, {"wave": "triangle", "freqStart": 1568, "freqEnd": 1568, "offset": 0.065, "dur": 0.11, "gain": 0.14, "attack": 0.004}]}, {"id": "coin30", "duration": 0.29, "layers": [{"wave": "noise", "filter": "highpass", "filterFreq": 4000, "offset": 0, "dur": 0.025, "gain": 0.09, "attack": 0.002}, {"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.055, "gain": 0.3, "attack": 0.003}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.055, "dur": 0.055, "gain": 0.32, "attack": 0.003}, {"wave": "sine", "freqStart": 1568, "freqEnd": 1568, "offset": 0.11, "dur": 0.18, "gain": 0.36, "attack": 0.003}, {"wave": "triangle", "freqStart": 1175, "freqEnd": 1175, "offset": 0.11, "dur": 0.16, "gain": 0.2, "attack": 0.004}, {"wave": "square", "freqStart": 1976, "freqEnd": 1976, "offset": 0.13, "dur": 0.12, "gain": 0.08, "attack": 0.004}]}, {"id": "fail", "duration": 0.62, "layers": [{"wave": "noise", "filter": "bandpass", "filterFreq": 1900, "offset": 0, "dur": 0.06, "gain": 0.22, "attack": 0.002}, {"wave": "square", "freqStart": 659, "freqEnd": 523, "offset": 0, "dur": 0.11, "gain": 0.14, "attack": 0.003}, {"wave": "triangle", "freqStart": 587, "freqEnd": 196, "offset": 0.06, "dur": 0.48, "gain": 0.34, "attack": 0.005}, {"wave": "sine", "freqStart": 494, "freqEnd": 175, "offset": 0.12, "dur": 0.5, "gain": 0.22, "attack": 0.008}]}, {"id": "success", "duration": 1.05, "layers": [{"wave": "sine", "freqStart": 784, "freqEnd": 784, "offset": 0, "dur": 0.11, "gain": 0.3, "attack": 0.004}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0, "dur": 0.1, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.11, "dur": 0.11, "gain": 0.32, "attack": 0.004}, {"wave": "triangle", "freqStart": 494, "freqEnd": 494, "offset": 0.11, "dur": 0.1, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 1175, "freqEnd": 1175, "offset": 0.22, "dur": 0.12, "gain": 0.34, "attack": 0.004}, {"wave": "triangle", "freqStart": 587, "freqEnd": 587, "offset": 0.22, "dur": 0.11, "gain": 0.14, "attack": 0.004}, {"wave": "sine", "freqStart": 1568, "freqEnd": 1568, "offset": 0.34, "dur": 0.71, "gain": 0.32, "attack": 0.006}, {"wave": "triangle", "freqStart": 1175, "freqEnd": 1175, "offset": 0.34, "dur": 0.64, "gain": 0.2, "attack": 0.006}, {"wave": "sine", "freqStart": 988, "freqEnd": 988, "offset": 0.34, "dur": 0.6, "gain": 0.16, "attack": 0.008}, {"wave": "triangle", "freqStart": 392, "freqEnd": 392, "offset": 0.34, "dur": 0.58, "gain": 0.12, "attack": 0.008}, {"wave": "square", "freqStart": 1976, "freqEnd": 1976, "offset": 0.42, "dur": 0.42, "gain": 0.06, "attack": 0.008}]}]};
+  let ac = null, noiseBuf = null;
+  function init(existing) {
+    try {
+      if (existing) ac = existing;
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      if (!noiseBuf) {
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        let s = 20261227;
+        for (let i = 0; i < d.length; i++) { s = (1664525 * s + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }
+      }
+    } catch (e) { /* 音が出ない環境でもゲームは止めない */ }
+    return ac;
+  }
+  function play(game, id, opts) {
+    opts = opts || {};
+    const se = (DESIGN[game] || []).find(x => x.id === id);
+    if (!se) return;
+    if (!ac) init();
+    if (!ac) return;
+    try {
+      if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime;
+      const pitchMul = opts.pitchMul || 1, durMul = opts.durMul || 1;
+      for (const L of se.layers) {
+        const start = t0 + L.offset * durMul, dur = L.dur * durMul;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(L.gain, start + Math.max(0.001, L.attack));
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        let node;
+        if (L.wave === 'noise') {
+          node = ac.createBufferSource(); node.buffer = noiseBuf; node.loop = true;
+          const f = ac.createBiquadFilter();
+          f.type = L.filter; f.frequency.value = Math.max(40, L.filterFreq + (opts.noiseFreqShift || 0)); f.Q.value = 0.7071;
+          node.connect(f); f.connect(g);
+        } else {
+          node = ac.createOscillator(); node.type = L.wave;
+          node.frequency.setValueAtTime(L.freqStart * pitchMul, start);
+          node.frequency.exponentialRampToValueAtTime(Math.max(20, L.freqEnd * pitchMul), start + dur);
+          node.connect(g);
+        }
+        g.connect(ac.destination);
+        node.start(start); node.stop(start + dur + 0.02);
+      }
+    } catch (e) { /* 同上 */ }
+  }
+  // ジェミィ指定: 抱えるほど低く・鈍く・長く (1本ごとに音程-6% 下限0.58 / ノイズ-120Hz 下限960Hz / 長さ+5% 上限1.35倍)
+  function claudieJump(carry) {
+    const n = Math.max(0, carry | 0);
+    play('claudie', 'jump', {
+      pitchMul: Math.max(0.58, 1 - 0.06 * n),
+      noiseFreqShift: Math.max(960, 1800 - 120 * n) - 1800,
+      durMul: Math.min(1.35, 1 + 0.05 * n)
+    });
+  }
+  // ジェミィ指定: 本数が増えるごとに半音上昇 (上限10本目 +9半音)
+  function claudieCarrot(n) {
+    const k = Math.min(9, Math.max(0, (n | 0) - 1));
+    play('claudie', 'carrot', { pitchMul: Math.pow(2, k / 12) });
+  }
+  return { init, play, claudieJump, claudieCarrot, DESIGN };
+})();
+
+/* ---- 歯車の上の物 ---- */
+function isSpike(k){const s=slots[(k+N)%N];return s&&s.type==='spike'}
+function gen(k,init){
+  const s=slots[k];s.type='none';s.h=0;
+  if(k===0){s.type='burrow';return}
+  if(k===1||k===N-1)return;
+  if(init){const r=relOf(k);if(r>-0.3&&r<0.75)return}
+  const p=Math.min(1,t/GAME_T),r=rnd();
+  const near=isSpike(k-1)||isSpike(k+1)||isSpike(k-2)||isSpike(k+2);
+  const pS=0.34+0.14*p;
+  if(r<pS&&!near){s.type='spike';const q=rnd();s.h=q<0.38?24:q<0.72?46:74}
+  else if(r<pS+0.5){s.type='carrot'}
+}
+function initSlots(){slots=[];for(let k=0;k<N;k++)slots.push({type:'none',h:0,prev:undefined});for(let k=0;k<N;k++)gen(k,true)}
+initSlots();
+
+/* ---- 演出 ---- */
+function pop(x,y,text,color,size){pops.push({x,y,text,color,size,life:1.2,max:1.2})}
+function burst(x,y,color,n,spd){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=spd*(0.4+Math.random()*0.8);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-spd*0.5,life:0.8,color,r:2+Math.random()*3})}}
+
+/* ---- 進行 ---- */
+function start(){
+  state='play';t=0;score=0;carry=0;theta=0;omega=0.95;ry=0;vy=0;onGround=true;jumpBuf=0;shake=0;
+  pops=[];parts=[];warned=false;initSlots();
+  pop(CX,TOP-120,'スタート！','#ffffff',32);
+  JemiiSE.play('claudie','start');
+}
+function jump(){if(!onGround)return;vy=V0*jf(carry);onGround=false;jumpBuf=0;JemiiSE.claudieJump(carry)}
+function bank(){
+  if(carry>0){
+    const pts=carry*carry*10;score+=pts;
+    pop(CX,TOP-95,'+'+pts,'#ffe066',36);
+    pop(CX,TOP-135,carry+'本×'+carry+'本！','#ffffff',18);
+    burst(CX,TOP-20,'#ffb03a',14+carry*3,260);burst(CX,TOP-20,'#ffe066',10,200);
+    JemiiSE.play('claudie','bank');
+    carry=0;
+  }else{pop(CX,TOP-95,'からっぽ…','#bfb3d6',18)}
+}
+function die(){
+  state='dead';deadT=0;deadRot=0;deadX=0;vy=520;shake=0.5;
+  burst(CX,TOP-ry-20,'#ff8c1a',8+carry*2,240);burst(CX,TOP-ry-10,'#ffffff',10,200);
+  JemiiSE.play('claudie','die');
+}
+function toResult(success){
+  state='result';endT=0;
+  const newBest=score>best;
+  if(newBest){best=score;try{localStorage.setItem('gearUsagiBest',best)}catch(e){}}
+  result={success,score,lost:carry,newBest};
+  if(success){JemiiSE.play('claudie','success')}
+  if(REC&&!recStopped){recStopped=true;setTimeout(stopRec,2600)}
+}
+
+/* ---- 自動操作（demo） ---- */
+function ai(){
+  if(!onGround)return;
+  const sp=omega*R,v=V0*jf(carry),air=2*v/G,lead=sp*air*0.5;
+  let burDx=1e9;const items=[];
+  for(let k=0;k<N;k++){const s=slots[k],dx=relOf(k)*R;if(s.type==='burrow'&&dx>0)burDx=dx;if(dx>-5&&s.type!=='none')items.push({s,dx})}
+  let maxH=0;for(const it of items)if(it.s.type==='spike'&&it.dx<burDx)maxH=Math.max(maxH,it.s.h);
+  let allowed=0;while(allowed<10&&hmax(allowed+1)>=maxH+18)allowed++;
+  items.sort((a,b)=>a.dx-b.dx);
+  for(const it of items){
+    if(it.dx<0)continue;
+    if(it.dx>lead+40)break;
+    if(it.s.type==='spike'){if(it.dx<=lead+1)jump();return}
+    if(it.s.type==='carrot'){
+      if(carry>=allowed){
+        if(it.dx<=lead+1){
+          const land=it.dx+sp*air;
+          const bad=items.some(o=>o.s.type==='spike'&&o.dx>it.dx&&o.dx<land+lead+20);
+          if(!bad)jump();
+        }
+        return;
+      }
+    }
+  }
+}
+
+function update(dt){
+  time+=dt;
+  if(shake>0)shake=Math.max(0,shake-dt);
+  if(state==='title'){
+    titleT+=dt;theta-=0.35*dt;
+    if(DEMO&&titleT>1.6)start();
+  }else if(state==='play'){
+    t+=dt;
+    omega=0.95+0.65*Math.min(1,t/GAME_T);
+    theta-=omega*dt;
+    if(DEMO)ai();
+    if(!onGround){
+      vy-=G*dt;ry+=vy*dt;
+      if(ry<=0){ry=0;vy=0;onGround=true;burst(CX,TOP,'#e8dcc0',4,60);if(jumpBuf>0)jump()}
+    }
+    jumpBuf=Math.max(0,jumpBuf-dt);
+    for(let k=0;k<N;k++){
+      const s=slots[k],r=relOf(k);
+      if(s.prev!==undefined&&s.prev<-2.5&&r>2.5)gen(k,false);
+      const dx=r*R;
+      if(s.type==='burrow'){if(s.prev!==undefined&&s.prev>0&&s.prev<1&&r<=0)bank()}
+      else if(s.type==='carrot'){
+        if(Math.abs(dx)<16&&ry<28){s.type='none';carry++;pop(CX+10,TOP-ry-70,'+1本','#ffb03a',18);burst(CX+8,TOP-ry-20,'#ff8c1a',6,120);JemiiSE.claudieCarrot(carry)}
+      }else if(s.type==='spike'){
+        if(Math.abs(dx)<14&&ry<s.h*(1-Math.abs(dx)/18)-4){s.prev=r;die();return}
+      }
+      s.prev=r;
+    }
+    if(!warned&&t>=GAME_T-5){warned=true;pop(CX,190,carry>0?'あと5秒！おうちへ！':'あと5秒！','#ff7a7a',24);JemiiSE.play('claudie','warn')}
+    if(t>=GAME_T){t=GAME_T;toResult(true)}
+  }else if(state==='dead'){
+    deadT+=dt;deadX-=150*dt;vy-=1400*dt;ry+=vy*dt;deadRot-=8*dt;
+    if(deadT>1.3)toResult(false);
+  }else if(state==='result'){
+    endT+=dt;if(result&&result.success)theta-=0.5*dt;
+  }
+  for(const p of pops){p.life-=dt;p.y-=40*dt}
+  pops=pops.filter(p=>p.life>0);
+  for(const p of parts){p.life-=dt;p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  parts=parts.filter(p=>p.life>0);
+}
+
+/* ---- 描画の部品 ---- */
+function font(px){ctx.font='bold '+px+'px '+FONT}
+function txt(s,x,y,px,col,align,stroke){font(px);ctx.textAlign=align||'center';ctx.textBaseline='middle';if(stroke){ctx.lineWidth=stroke;ctx.lineJoin='round';ctx.strokeStyle='rgba(30,15,45,.9)';ctx.strokeText(s,x,y)}ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function rr(x,y,w,h,r){if(w<=0||h<=0)return false;r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();return true}
+function ell(x,y,rx,ryy,rot,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ryy,rot,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function drawGear(x,y,r,n,rot,body,dark,th){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  ctx.fillStyle=body;ctx.beginPath();
+  const w=Math.PI/n;let first=true;
+  for(let i=0;i<n;i++){const a=i*2*w;
+    const pts=[[r-th,a-w*0.62],[r,a-w*0.4],[r,a+w*0.4],[r-th,a+w*0.62]];
+    for(const[q,b] of pts){const px=q*Math.cos(b),py=q*Math.sin(b);if(first){ctx.moveTo(px,py);first=false}else ctx.lineTo(px,py)}
+  }
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,0,r*0.68,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=body;
+  for(let i=0;i<5;i++){ctx.save();ctx.rotate(i*2*Math.PI/5);ctx.fillRect(-r*0.07,0,r*0.14,r*0.7);ctx.restore()}
+  ctx.beginPath();ctx.arc(0,0,r*0.24,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,0,r*0.08,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawCarrot(s){
+  ctx.save();ctx.scale(s,s);
+  ctx.fillStyle='#4caf50';
+  ell(-4,-27,3,7,-0.4,'#4caf50');ell(4,-27,3,7,0.4,'#4caf50');ell(0,-29,3,8,0,'#5cc75f');
+  ctx.fillStyle='#ff8c1a';ctx.beginPath();ctx.moveTo(-7,-22);ctx.quadraticCurveTo(0,-26,7,-22);ctx.lineTo(1,-1);ctx.lineTo(-1,-1);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#c8600a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-4,-16);ctx.lineTo(1,-15);ctx.moveTo(-2,-9);ctx.lineTo(2,-10);ctx.stroke();
+  ctx.restore();
+}
+function drawSpike(h){
+  const hm=hmax(carry),danger=hm<h+2,warn=hm<h+14;
+  ctx.fillStyle=danger?'#ff4d5e':warn?'#ffb03a':'#b9c2d0';
+  ctx.beginPath();ctx.moveTo(-13,2);ctx.lineTo(0,-h);ctx.lineTo(13,2);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(0,-h);ctx.lineTo(-1,2);ctx.closePath();ctx.fill();
+  if(danger&&(state==='play')){const b=Math.sin(time*14)>0;if(b)txt('！',0,-h-14,18,'#ff4d5e','center',4)}
+}
+function drawHouse(){
+  const g=0.35+0.25*Math.sin(time*6);
+  ctx.strokeStyle='rgba(255,230,120,'+g+')';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-20,28,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#9a6440';ctx.fillRect(-16,-26,32,26);
+  ctx.fillStyle='#e85d75';ctx.beginPath();ctx.moveTo(-21,-24);ctx.lineTo(0,-42);ctx.lineTo(21,-24);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a1a12';ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-7,-12);ctx.arc(0,-12,7,Math.PI,0);ctx.lineTo(7,0);ctx.closePath();ctx.fill();
+}
+function drawHouseIcon(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle='#9a6440';ctx.fillRect(-16,-26,32,26);
+  ctx.fillStyle='#e85d75';ctx.beginPath();ctx.moveTo(-21,-24);ctx.lineTo(0,-42);ctx.lineTo(21,-24);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a1a12';ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-7,-12);ctx.arc(0,-12,7,Math.PI,0);ctx.lineTo(7,0);ctx.closePath();ctx.fill();
+  ctx.restore()}
+function drawRabbit(x,y,rot,run,n){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  const leg=run?Math.sin(time*26)*4:0,ol='#3a2a4a';
+  ell(-6+leg,-3,6,3,0,'#ffffff',ol);ell(6-leg,-3,6,3,0,'#ffffff',ol);
+  ell(-15,-17,5,5,0,'#ffffff',ol);
+  ell(0,-15,14,12,0,'#ffffff',ol);
+  ell(4,-50,4.5,13,-0.18,'#ffffff',ol);ell(13,-49,4.5,13,0.22,'#ffffff',ol);
+  ell(4,-50,2,9,-0.18,'#ffb3c6');ell(13,-49,2,9,0.22,'#ffb3c6');
+  ell(10,-32,10,10,0,'#ffffff',ol);
+  ell(14,-34,2,2.4,0,'#2a1a2a');ell(19.5,-30,2,1.6,0,'#ff7aa0');
+  ell(12,-27,3,1.6,0,'rgba(255,140,170,.5)');
+  const m=Math.min(n,12);
+  for(let i=0;i<m;i++){ctx.save();ctx.translate(-8+(i%2)*7,-24-i*5);ctx.rotate(-1.3+(i%3)*0.35);drawCarrot(0.6);ctx.restore()}
+  if(n>12)txt('+'+(n-12),-4,-24-m*5-8,12,'#ffe066','center',3);
+  ctx.restore();
+}
+
+/* ---- 描画 ---- */
+function render(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#1b1430';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,ox,oy);
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+  if(shake>0)ctx.translate((Math.random()-0.5)*shake*24,(Math.random()-0.5)*shake*24);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#231a3f');bg.addColorStop(0.6,'#4a2f63');bg.addColorStop(1,'#7a4a6e');
+  ctx.fillStyle=bg;ctx.fillRect(-20,-20,W+40,H+40);
+  for(const s of stars){ctx.fillStyle='rgba(255,255,255,'+(0.4+0.4*Math.sin(time*2+s[3]))+')';ctx.fillRect(s[0],s[1],s[2],s[2])}
+  drawGear(30,250,78,14,-theta*1.9,'#3b2b5e','#2b1f47',12);
+  drawGear(330,150,58,11,theta*2.6,'#3b2b5e','#2b1f47',10);
+  drawGear(340,430,44,9,-theta*3.4,'#43316a','#2b1f47',9);
+  // 支柱
+  ctx.fillStyle='#2e2248';ctx.beginPath();ctx.moveTo(CX-14,CY);ctx.lineTo(CX+14,CY);ctx.lineTo(CX+40,592);ctx.lineTo(CX-40,592);ctx.closePath();ctx.fill();
+  // メイン歯車
+  drawGear(CX,CY,R,28,theta,'#d4a24c','#7a5524',12);
+  ctx.strokeStyle='rgba(255,230,160,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(CX,CY,R-18,0,Math.PI*2);ctx.stroke();
+  // 歯車の上の物
+  for(let k=0;k<N;k++){const s=slots[k];if(s.type==='none')continue;const a=worldA(k);
+    ctx.save();ctx.translate(CX+R*Math.cos(a),CY+R*Math.sin(a));ctx.rotate(a+Math.PI/2);
+    if(s.type==='carrot')drawCarrot(1);else if(s.type==='spike')drawSpike(s.h);else drawHouse();
+    ctx.restore()}
+  // 床
+  ctx.fillStyle='#1e1533';ctx.fillRect(0,590,W,60);
+  ctx.fillStyle='#4b3a6e';ctx.fillRect(0,590,W,3);
+  ctx.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<10;i++)ctx.fillRect(((i*44-time*20)%440+440)%440-40,600,22,30);
+  // ジャンプの高さ
+  if(state==='play'){
+    const gy=TOP-hmax(carry);
+    ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(CX-26,gy);ctx.lineTo(CX+120,gy);ctx.stroke();ctx.setLineDash([]);
+    txt('とべる高さ',CX+124,gy,11,'rgba(255,255,255,.75)','left');
+  }
+  // うさぎ
+  if(state==='dead')drawRabbit(CX+deadX,TOP-ry,deadRot,false,0);
+  else if(state==='result'){if(result&&result.success)drawRabbit(CX,TOP-Math.abs(Math.sin(time*6))*18,0,false,0)}
+  else drawRabbit(CX,TOP-ry,0,state==='play'&&onGround,carry);
+  // 粒
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/0.8);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+  for(const p of pops){ctx.globalAlpha=Math.max(0,Math.min(1,p.life/p.max*1.5));txt(p.text,p.x,p.y,p.size,p.color,'center',5)}
+  ctx.globalAlpha=1;
+  // HUD
+  if(state==='play'||state==='dead'){
+    const rem=Math.max(0,GAME_T-t),low=rem<5;
+    ctx.fillStyle='rgba(0,0,0,.35)';if(rr(20,14,320,12,6))ctx.fill();
+    ctx.fillStyle=low?(Math.sin(time*16)>0?'#ff5a5a':'#ff9a9a'):'#ffd24a';if(rr(20,14,320*rem/GAME_T,12,6))ctx.fill();
+    txt('スコア '+score,20,48,20,'#ffffff','left',4);
+    txt(rem.toFixed(1)+'秒',340,48,20,low?'#ff7a7a':'#ffffff','right',4);
+    ctx.fillStyle='rgba(0,0,0,.3)';if(rr(70,70,220,36,18))ctx.fill();
+    ctx.save();ctx.translate(98,100);drawCarrot(0.8);ctx.restore();
+    if(carry>0)txt(carry+'本 → おうちで +'+(carry*carry*10),196,88,17,'#ffe066','center',4);
+    else txt('0本',196,88,17,'#bfb3d6','center',4);
+  }
+  // タイトル
+  if(state==='title'){
+    ctx.fillStyle='rgba(20,12,40,.55)';ctx.fillRect(0,0,W,H);
+    txt('よくばり',CX,92,26,'#ffd24a','center',6);
+    txt('ギアうさぎ',CX,146,50,'#ffffff','center',9);
+    ctx.fillStyle='rgba(0,0,0,.4)';if(rr(28,182,304,160,18))ctx.fill();
+    txt('タップ ＝ ジャンプ',CX,214,21,'#ffffff');
+    ctx.save();ctx.translate(62,264);drawCarrot(0.9);ctx.restore();
+    txt('ひろって',118,252,18,'#ffffff');
+    drawHouseIcon(184,266,0.6);
+    txt('へ運ぶ',236,252,18,'#ffffff');
+    txt('点は「本数×本数」！',CX,290,19,'#ffe066');
+    txt('でも重いと 低くしか とべない',CX,322,16,'#ff9a9a');
+    if(Math.sin(time*5)>-0.3){ctx.fillStyle='#ffb53a';if(rr(70,520,220,58,29))ctx.fill();txt('タップでスタート',CX,549,24,'#3a2353')}
+    if(best>0)txt('ベスト '+best,CX,600,15,'#d8cbe8');
+  }
+  // 結果
+  if(state==='result'&&result){
+    const a=Math.min(1,endT*3);ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(15,8,30,.6)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff7e8';if(rr(36,130,288,360,22))ctx.fill();
+    txt(result.success?'成功！':'失敗…',CX,186,46,result.success?'#2fa84f':'#e04848');
+    txt(result.success?'30秒 走りきった！':'トゲに ぶつかった…',CX,226,16,'#6b5a70');
+    txt('スコア',CX,266,16,'#6b5a70');
+    txt(String(result.score),CX,312,54,'#3a2353');
+    txt(result.newBest&&result.score>0?'ベスト更新！':'ベスト '+best,CX,354,17,result.newBest&&result.score>0?'#e8892a':'#6b5a70');
+    if(result.lost>0)txt('持ち帰れなかった にんじん '+result.lost+'本',CX,384,14,'#c0503f');
+    const pulse=1+Math.sin(time*6)*0.04;
+    ctx.save();ctx.translate(CX,440);ctx.scale(pulse,pulse);
+    ctx.fillStyle='#ffb53a';if(rr(-90,-28,180,56,28))ctx.fill();
+    txt('もう一度',0,0,25,'#3a2353');ctx.restore();
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+
+/* ---- 入力 ---- */
+function tap(){
+  initAudio();
+  if(state==='title'){if(!DEMO)start()}
+  else if(state==='play'){if(DEMO)return;if(onGround)jump();else jumpBuf=0.13}
+  else if(state==='result'){if(endT>0.7)start()}
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()},{passive:false});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tap()}});
+
+/* ---- 録画 ---- */
+let rec=null,chunks=[];
+function startRec(){
+  window.__recordDone=false;
+  try{
+    if(!cv.captureStream||!window.MediaRecorder)throw new Error('録画非対応のブラウザ');
+    const stream=cv.captureStream(30);
+    const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+    const mt=types.find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||'';
+    rec=mt?new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:4000000}):new MediaRecorder(stream);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+      const type=rec.mimeType||'video/webm';
+      const blob=new Blob(chunks,{type});const url=URL.createObjectURL(blob);
+      const a=document.getElementById('rec');a.href=url;a.download='gear-usagi'+(type.indexOf('mp4')>=0?'.mp4':'.webm');a.style.display='block';
+      window.__recordBlob=blob;window.__recordURL=url;window.__recordDone=true;
+    };
+    rec.start(500);
+  }catch(e){window.__recordError=String(e);window.__recordDone=true}
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+
+/* ---- ループ ---- */
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;update(dt);render();requestAnimationFrame(frame)}
+render();
+if(REC)startRec();
+requestAnimationFrame(frame);
+})();
+</script>
+<a id="backShelf" href="../../" style="position:fixed;left:10px;bottom:44px;z-index:50" aria-label="棚へ戻る"></a>
+<script>(()=>{const q=new URLSearchParams(location.search);q.delete('custom_id');const r=q.toString();document.getElementById('backShelf').href='../../'+(r?'?'+r:'');})();</script>
+<button id="copyGameLink" type="button" style="position:fixed;right:10px;bottom:44px;z-index:50;cursor:pointer" aria-label="このゲームのリンクをコピー"></button>
+<script>(()=>{const slug='yokubari-gear-usagi',pub='https://rabbit-nft.github.io/rabii-night-game-workshop/games/yokubari-gear-usagi/';
+const inDiscord=new URLSearchParams(location.search).has('frame_id');
+const url=inDiscord?'https://discord.com/activities/1586448517436809339?custom_id='+slug:pub;
+const btn=document.getElementById('copyGameLink');let last=0;
+const copy=async e=>{const now=performance.now();if(now-last<400)return;last=now;
+  if(e&&e.cancelable)e.preventDefault();e&&e.stopPropagation&&e.stopPropagation();
+  let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
+    try{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
+  btn.style.opacity=ok?'1':'.3';setTimeout(()=>{btn.style.opacity='';},2000);};
+['touchstart','pointerdown','click'].forEach(ev=>btn.addEventListener(ev,copy,{passive:false}));
+window.__gameLink=url;})();</script>
+<style>#copyGameLink,#backShelf{width:44px;height:44px;padding:0!important;font-size:0!important;opacity:.55;border-radius:50%!important;display:flex;align-items:center;justify-content:center;color:#fff!important;border:2px solid rgba(255,255,255,.8)!important;background-color:rgba(0,0,0,.35)!important;text-decoration:none}
+#copyGameLink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E");background-size:20px;background-repeat:no-repeat;background-position:center}
+#backShelf{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E");background-size:20px;background-repeat:no-repeat;background-position:center}</style>
+</body>
+</html>
